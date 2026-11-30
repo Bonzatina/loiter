@@ -56,6 +56,33 @@ export function lazyImages(html: string): string {
   return html.replace(/<img /g, tag => (n++ === 0 ? tag : '<img loading="lazy" decoding="async" '))
 }
 
+/**
+ * The opening prose of a page as plain text, for `<meta name="description">`: the
+ * first block that is a paragraph — not a heading, an image, a table, a list or a
+ * quote — with its markup removed, cut at a word boundary. Empty when a page has
+ * no such paragraph; the caller then sends no description rather than an invented one.
+ */
+export function excerpt(content: string, max = 160): string {
+  const blocks = stripLeadingH1(content).split(/\r?\n\s*\r?\n/)
+  for (const block of blocks) {
+    const first = block.trim()
+    if (!first || /^(#|!\[|\||>|[-*+] |\d+\. |---|```|<)/.test(first)) continue
+    const text = first
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, '')                    // images
+      .replace(/\[\[([^\]|]+?)\\?\|([^\]]+)\]\]/g, '$2')       // [[slug|label]]
+      .replace(/\[\[([^\]]+)\]\]/g, '$1')                      // [[slug]]
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')                 // [text](url)
+      .replace(/[*_`★]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (text.length < 20) continue                             // a caption, a stray line
+    if (text.length <= max) return text
+    const cut = text.slice(0, max)
+    return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max - 30)).replace(/[\s,;:—–-]+$/, '')}…`
+  }
+  return ''
+}
+
 /** Markdown body (frontmatter already removed) → HTML for the detail page. */
 export function renderBody(
   content: string,

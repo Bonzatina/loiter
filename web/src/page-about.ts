@@ -2,7 +2,8 @@ import { CITIES, type City } from './cities'
 import type { Lang } from './lang'
 import { renderHeader, renderHtmlDocument } from './shared'
 import { PROJECT_EMAIL, KOFI_URL } from './constants'
-import { homeUrl } from './routes'
+import { homeUrl, aboutUrl, projectAboutUrl } from './routes'
+import { seoBothLangs } from './seo'
 
 // ── About page ───────────────────────────────────────────────────────────────
 // One skeleton, two contexts:
@@ -102,6 +103,7 @@ export function renderAboutPage(city: City | undefined, lang: Lang = 'ru'): stri
     lang,
     title: t.pageTitle,
     styles: ['/styles/shared.css', '/styles/about.css'],
+    seo: seoBothLangs(lang, l => (city ? aboutUrl(city.slug, l) : projectAboutUrl(l))),
     body: `${renderHeader(city, 'about', { current: lang })}
 <div class="page-body">
   <h1>${t.h1}</h1>

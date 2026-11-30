@@ -26,6 +26,8 @@ export interface WikiPage {
   filePath: string
   title: string
   enTitle?: string
+  /** Whether a `.en.md` sits beside the page. Without one, `/en/…` serves the Russian text. */
+  hasEn: boolean
   type: string
   /** Normalised from `district:` (cities) or `region:` (rural). */
   area?: string
@@ -80,8 +82,10 @@ async function readDir(city: City, dir: string): Promise<WikiPage[]> {
     // The English title is read eagerly so the map list can label markers in EN
     // without touching disk per request.
     let enTitle: string | undefined
+    let hasEn = false
     try {
       const enRaw = await fs.readFile(filePath.replace(/\.md$/, '.en.md'), 'utf-8')
+      hasEn = true
       enTitle = matter(enRaw).data.title as string | undefined
     } catch {}
 
@@ -93,6 +97,7 @@ async function readDir(city: City, dir: string): Promise<WikiPage[]> {
       filePath,
       title: data.title as string,
       enTitle,
+      hasEn,
       type: (data.type as string) ?? 'unknown',
       area: data[areaField] as string | undefined,
       subarea: data[subareaField] as string | undefined,
@@ -111,7 +116,7 @@ async function readDir(city: City, dir: string): Promise<WikiPage[]> {
  * Case- and diacritic-insensitive key for an area name. `Hortobágy` the region page,
  * `hortobágy` the folder and `hortobagy` in a frontmatter field all have to agree.
  */
-const areaKey = (s: string): string =>
+export const areaKey = (s: string): string =>
   s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 async function loadCity(city: City): Promise<WikiPage[]> {

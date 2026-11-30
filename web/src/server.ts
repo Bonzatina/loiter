@@ -11,7 +11,8 @@ import { notesEnabled, validateNote, sendNote } from './notes'
 import type { NoteState } from './page-detail'
 import { debugSitesEnabled } from './constants'
 import { renderRuralDebugPage } from './page-debug'
-import { renderBody } from './markdown'
+import { renderBody, excerpt } from './markdown'
+import { canonicalSite, seoForPage, renderRobots, renderSitemap } from './seo'
 import { esc } from './html'
 import { STYLES_ROOT, SCRIPTS_ROOT, OWN_ASSETS, IMMUTABLE, IMAGE_MAX_AGE } from './static-files'
 
@@ -82,17 +83,24 @@ async function serveWikiPage(
   const page = await findPage(city, slug)
   if (!page) { res.status(404).send(`Page not found: ${esc(slug)}`); return }
 
-  const enPath = page.filePath.replace(/\.md$/, '.en.md')
-  let hasEn = false
-  try { await fs.access(enPath); hasEn = true } catch {}
-
+  const { hasEn } = page
   const effectiveLang: Lang = (nav === 'en' && hasEn) ? 'en' : 'ru'
-  const filePath = effectiveLang === 'en' ? enPath : page.filePath
+  const filePath = effectiveLang === 'en'
+    ? page.filePath.replace(/\.md$/, '.en.md')
+    : page.filePath
 
   const raw = await fs.readFile(filePath, 'utf-8')
   const { content, data } = matter(raw)
   const bodyHtml = renderBody(content, await linkResolver(city, nav), assetsPrefix(city.slug))
   const displayTitle = (data.title as string) || page.title
+
+  const seo = seoForPage({
+    owner: (await canonicalSite(city, page.slug)).slug,
+    slug: page.slug,
+    shown: effectiveLang,
+    hasEn,
+    description: excerpt(content),
+  })
 
   res.send(renderDetailPage(
     city,
@@ -101,6 +109,7 @@ async function serveWikiPage(
     { current: effectiveLang, nav, slug, hasEn },
     displayTitle,
     noteState,
+    seo,
   ))
 }
 
@@ -225,6 +234,19 @@ if (debugSitesEnabled()) {
   }))
   console.log('[debug] /debug/rural is mounted')
 }
+
+// For crawlers. Declared ahead of the site routes; neither name can be a site slug
+// (a slug has no dot), so the order only saves them a pointless registry lookup.
+// The origin of the request is the fallback for local work, where SITE_URL is unset.
+const requestOrigin = (req: express.Request): string => `${req.protocol}://${req.get('host') ?? ''}`
+
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain').send(renderRobots(requestOrigin(req)))
+})
+
+app.get('/sitemap.xml', safe(async (req, res) => {
+  res.type('application/xml').send(await renderSitemap(requestOrigin(req)))
+}))
 
 // EN first: /en must not be read as a city slug by the Russian tree.
 app.get('/en', safe(async (_req, res) => { await serveCityPicker('en', res) }))

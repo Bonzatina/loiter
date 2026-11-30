@@ -4,6 +4,7 @@ import type { City } from './cities'
 import type { Lang } from './lang'
 import { PROJECT_EMAIL } from './constants'
 import { wikiUrl } from './routes'
+import { SITE_URL } from './seo'
 
 // ── Visitor notes ────────────────────────────────────────────────────────────
 // A reader who has been to a place can leave a note about it. There is no
@@ -19,7 +20,6 @@ const API_KEY = process.env.NOTES_API_KEY ?? ''
 const TO = process.env.NOTES_TO ?? ''
 const FROM = process.env.NOTES_FROM ?? 'Loiter notes <onboarding@resend.dev>'
 const SECRET = process.env.NOTES_SECRET ?? ''
-const SITE_URL = (process.env.SITE_URL ?? '').replace(/\/+$/, '')
 /** Overrides every city's own prefix when set — useful for a staging mailbox. */
 const SUBJECT_PREFIX_OVERRIDE = process.env.NOTES_SUBJECT_PREFIX ?? ''
 

@@ -5,6 +5,7 @@ import { renderHeader, renderHtmlDocument, type LangConfig } from './shared'
 import { homeUrl, mapHighlightUrl } from './routes'
 import { UI_STRINGS } from './constants'
 import { esc } from './html'
+import type { Seo } from './seo'
 import { notesEnabled, stamp, notesContact, NOTE_MAX, type NoteErrorCode, type NoteValues } from './notes'
 
 /** State of the visitor-note form after a submission attempt. */
@@ -101,6 +102,7 @@ export function renderDetailPage(
   langConfig: LangConfig,
   displayTitle: string,
   noteState?: NoteState,
+  seo?: Seo,
 ): string {
   const meta = [
     `<span class="badge">${page.type}</span>`,
@@ -119,6 +121,7 @@ export function renderDetailPage(
     lang:   langConfig.current,
     title:  `${displayTitle} — ${city.brand}`,
     styles: ['/styles/shared.css', '/styles/detail.css'],
+    seo,
     body: `${renderHeader(city, undefined, langConfig)}
   <div class="page-body">
     <div class="page-nav">

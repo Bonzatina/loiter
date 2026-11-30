@@ -4,6 +4,7 @@ import { UI_STRINGS } from './constants'
 import { homeUrl, aboutUrl, projectAboutUrl, wikiUrl, citiesUrl } from './routes'
 import { versioned } from './static-files'
 import { lastUpdated } from './build-info'
+import { renderSeoHead, type Seo } from './seo'
 
 export interface LangConfig {
   current: Lang
@@ -80,6 +81,8 @@ export function renderHtmlDocument(opts: {
   title: string
   styles: string[]
   body: string
+  /** Canonical address, language alternates, description — see seo.ts. */
+  seo?: Seo
 }): string {
   const htmlLang = opts.lang ?? 'ru'
   const styleLinks = opts.styles
@@ -94,7 +97,7 @@ export function renderHtmlDocument(opts: {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${opts.title}</title>
-${styleLinks}
+${[renderSeoHead(opts.seo), styleLinks].filter(Boolean).join('\n')}
 </head>
 <body>
 ${opts.body}

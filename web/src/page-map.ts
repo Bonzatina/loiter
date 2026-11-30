@@ -4,6 +4,8 @@ import { toClientPages, type WikiPage } from './wiki'
 import { MARKER_COLOR, DOMAIN_COLOR, UI_STRINGS, FAME_LEVELS, fameSliderEnabled, legendFor } from './constants'
 import { renderHeader, renderHtmlDocument } from './shared'
 import { versioned } from './static-files'
+import { homeUrl } from './routes'
+import { seoBothLangs } from './seo'
 
 export function renderPage(city: City, pages: WikiPage[], lang: Lang = 'ru'): string {
   const ui = UI_STRINGS[lang]
@@ -40,6 +42,8 @@ export function renderPage(city: City, pages: WikiPage[], lang: Lang = 'ru'): st
   return renderHtmlDocument({
     lang,
     title: city.brand,
+    // `?highlight=…` is the same map with one marker enlarged — not another page.
+    seo: seoBothLangs(lang, l => homeUrl(city.slug, l)),
     styles: [
       'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
       '/styles/shared.css',

@@ -30,6 +30,7 @@ Loiter/
 │   │   ├── html.ts             ← esc() — for anything that came in with a request
 │   │   ├── static-files.ts     ← content fingerprints for styles/scripts, cache lifetimes
 │   │   ├── build-info.ts       ← the footer date: the family repo's last commit
+│   │   ├── seo.ts              ← canonical address, hreflang, robots.txt, sitemap.xml
 │   │   ├── page-map.ts / page-detail.ts / page-about.ts / page-cities.ts
 │   │   ├── shared.ts           ← <html> shell, header, language + city switcher
 │   │   ├── routes.ts           ← URL builders (city- and language-aware)
@@ -256,7 +257,16 @@ complete way to choose.
 /en, /en/about, /en/{city}, /en/{city}/about, /en/{city}/{slug}   → English mirror
 /note                    → POST, visitor notes (city travels in the form body)
 /styles/*, /scripts/*    → shared static
+/robots.txt, /sitemap.xml → for crawlers (src/seo.ts)
 ```
+
+**One page, one indexed address.** Every page names a canonical URL, built on `SITE_URL`.
+It differs from the address asked for in two cases: a page shown on several sites of one
+subproject (the rural wiki's concepts and people) is indexed under one owning site — the
+one whose `areas` hold the page's own area, else the first in registry order that serves
+it — and `/en/…` without a `.en.md` serves Russian text, so it names the Russian address.
+The sitemap lists exactly those canonical addresses. This is deliberately basic: it keeps
+the site from misdescribing itself, it is not a traffic effort.
 
 Language stays the outermost segment, as in the subprojects: `/en/...` serves English
 and falls back to the Russian file when no `.en.md` exists.

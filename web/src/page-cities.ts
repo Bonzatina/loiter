@@ -3,7 +3,8 @@ import type { Lang } from './lang'
 import { renderHeader, renderHtmlDocument } from './shared'
 import { UI_STRINGS } from './constants'
 import { plural } from './plural'
-import { homeUrl, assetsPrefix } from './routes'
+import { homeUrl, assetsPrefix, citiesUrl } from './routes'
+import { seoBothLangs } from './seo'
 import { versioned } from './static-files'
 
 /** A city and how much of it is written up — the card needs both. */
@@ -64,6 +65,7 @@ export function renderCitiesPage(cards: CityCard[], lang: Lang = 'ru'): string {
     // scripts/cities.js injects the library only once it knows the viewport is wide
     // enough to show one — a phone downloads neither the library nor a single tile.
     styles: ['/styles/shared.css', '/styles/cities.css'],
+    seo: seoBothLangs(lang, citiesUrl),
     body: `${renderHeader(undefined, undefined, { current: lang })}
 <div class="cities-body">
   <h1>${ui.chooseCity}</h1>
