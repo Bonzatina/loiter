@@ -49,19 +49,41 @@ export const DOMAIN_COLOR: Record<string, string> = {
  * A site shows its taxonomy's two structural buttons plus `sights` plus whichever
  * domains it lists in `site.domains` — see `legendFor` below. Adding a domain to
  * the family means one entry here, one in DOMAIN_COLOR, and a label in
- * UI_STRINGS.*.legend.
+ * LEGEND_LABELS.
+ *
+ * The colours are not written here: each button takes the colour of the markers it
+ * filters, from the two tables above. This list only decides which buttons exist
+ * and in what order, so a button can never be a different shade from its markers.
  */
 export const LEGEND_TYPES: Record<string, string> = {
-  district:   '#2e7d32',
-  region:     '#2e7d32',
-  quarter:    '#607d8b',
-  settlement: '#607d8b',
-  sights:     '#a0b930',
-  museums:    '#8e6c9e',
-  nature:     '#00acc1',
-  thermal:    '#e8743b',
-  lookout:    '#c49a2a',
-  transport:  '#795548',
+  district:   MARKER_COLOR.district,
+  region:     MARKER_COLOR.region,
+  quarter:    MARKER_COLOR.quarter,
+  settlement: MARKER_COLOR.settlement,
+  sights:     MARKER_COLOR.place,      // a place with no filtered domain
+  museums:    DOMAIN_COLOR.museums,
+  nature:     DOMAIN_COLOR.nature,
+  thermal:    DOMAIN_COLOR.thermal,
+  lookout:    DOMAIN_COLOR.lookout,
+  transport:  DOMAIN_COLOR.transport,
+}
+
+/**
+ * Labels of the legend buttons. One table, not one per language: the buttons above
+ * the map stay in English on both sides, matching the subprojects — only the list
+ * headings under the map are localized.
+ */
+const LEGEND_LABELS: Record<string, string> = {
+  district:   'districts',
+  region:     'regions',
+  quarter:    'quarters',
+  settlement: 'settlements',
+  sights:     'sights',
+  museums:    'museums',
+  nature:     'nature',
+  thermal:    'baths',
+  lookout:    'lookouts',
+  transport:  'transport',
 }
 
 /**
@@ -194,18 +216,7 @@ export const UI_STRINGS = {
       errBad:      'Проверьте поля: адрес или дата заполнены неверно.',
       errMail:     'Не удалось отправить письмо. Скопируйте текст и пришлите его почтой:',
     },
-    legend: {
-      district:   'districts',
-      region:     'regions',
-      quarter:    'quarters',
-      settlement: 'settlements',
-      sights:     'sights',
-      museums:    'museums',
-      nature:     'nature',
-      thermal:    'baths',
-      lookout:    'lookouts',
-      transport:  'transport',
-    } as Record<string, string>,
+    legend: LEGEND_LABELS,
   },
   en: {
     open:            'Open →',
@@ -281,18 +292,7 @@ export const UI_STRINGS = {
       errBad:      'Please check the fields: the address or the date is not valid.',
       errMail:     'The message could not be sent. Copy your text and mail it to:',
     },
-    legend: {
-      district:   'districts',
-      region:     'regions',
-      quarter:    'quarters',
-      settlement: 'settlements',
-      sights:     'sights',
-      museums:    'museums',
-      nature:     'nature',
-      thermal:    'baths',
-      lookout:    'lookouts',
-      transport:  'transport',
-    } as Record<string, string>,
+    legend: LEGEND_LABELS,
   },
 } as const
 export type UIStrings = typeof UI_STRINGS.ru
@@ -336,21 +336,23 @@ export const FEATURES = {
   debugSites: false,
 } as const
 
-/** `FAME_SLIDER=on|off` overrides the flag above; unset falls back to it. */
-export function fameSliderEnabled(): boolean {
-  const env = (process.env.FAME_SLIDER ?? '').trim().toLowerCase()
+/**
+ * A flag's state: the environment variable when it says on or off, the default in
+ * FEATURES otherwise. Anything else in the variable — a typo, an empty string —
+ * counts as unset rather than as a decision.
+ */
+function flag(envName: string, fallback: boolean): boolean {
+  const env = (process.env[envName] ?? '').trim().toLowerCase()
   if (env === 'on' || env === 'true' || env === '1') return true
   if (env === 'off' || env === 'false' || env === '0') return false
-  return FEATURES.fameSlider
+  return fallback
 }
 
+/** `FAME_SLIDER=on|off` overrides the flag above; unset falls back to it. */
+export const fameSliderEnabled = (): boolean => flag('FAME_SLIDER', FEATURES.fameSlider)
+
 /** `DEBUG_SITES=on|off` overrides the flag above; unset falls back to it. */
-export function debugSitesEnabled(): boolean {
-  const env = (process.env.DEBUG_SITES ?? '').trim().toLowerCase()
-  if (env === 'on' || env === 'true' || env === '1') return true
-  if (env === 'off' || env === 'false' || env === '0') return false
-  return FEATURES.debugSites
-}
+export const debugSitesEnabled = (): boolean => flag('DEBUG_SITES', FEATURES.debugSites)
 
 /** Contact shown on the about page and used as the note mailto: fallback. */
 export const PROJECT_EMAIL = 'loiter.traveler@gmail.com'

@@ -425,7 +425,7 @@ These are the properties that keep the site one system rather than five:
   per-city override block. Image display size stays capped globally in `detail.css`.
 - **One marker vocabulary, shared across taxonomies.** `MARKER_COLOR`, `DOMAIN_COLOR` and
   `LEGEND_TYPES` in `constants.ts` are the single source of truth. A new domain = an entry
-  in `DOMAIN_COLOR` and `LEGEND_TYPES`, a label in `UI_STRINGS.*.legend`, and the domain
+  in `DOMAIN_COLOR` and `LEGEND_TYPES`, a label in `LEGEND_LABELS`, and the domain
   listed in the `domains` array of the sites that have it.
 
   **A hue means one thing everywhere, and analogous roles share a hue.** A reader

@@ -32,6 +32,8 @@ const key = s => (s == null ? '' : norm(String(s)))
 })()
 
 const mappable = allPages.filter(p => p.coords)
+/** Page by slug — route lines name their page this way, on every redraw. */
+const pageBySlug = new Map(allPages.map(p => [p.slug, p]))
 // Page URLs are namespaced by city: /{city}/{slug}, /en/{city}/{slug}.
 const cityBase = `${lang === 'en' ? '/en' : ''}/${city.slug}`
 const wikiBase = cityBase          // prefix for a page link
@@ -138,7 +140,7 @@ routes.forEach(r => {
 
   if (r.type === 'ferry') {
     const color = colors.ferry
-    const page = allPages.find(p => p.slug === r.slug)
+    const page = pageBySlug.get(r.slug)
     const opts = { radius: placeRadius(map.getZoom()), color, fillColor: color, fillOpacity: 0.8, weight: 1.5 }
     r.points.forEach(pt => {
       const popup = page
@@ -191,7 +193,7 @@ function syncMarkers() {
       return
     }
     if (searchQuery) {
-      const page = allPages.find(p => p.slug === slug)
+      const page = pageBySlug.get(slug)
       const matches = page ? matchesQuery(page, searchQuery) : slug.toLowerCase().includes(searchQuery.toLowerCase())
       layer.setStyle(isLine
         ? { opacity: matches ? 0.35 : 0.07 }
@@ -231,11 +233,14 @@ function syncMarkers() {
 
 function syncMarkerSizes() {
   markerObjects.forEach(({ marker, page: p }) => {
-    if (p.type === 'place' || p.type === 'ferry' || p.type === 'railway')
+    // The same test markerRadius applies: which types are routes is the taxonomy's
+    // to say, not this file's.
+    if (p.type === 'place' || taxonomy.routeTypes.includes(p.type))
       marker.setStyle({ radius: placeRadius(map.getZoom()) })
   })
-  routeLayers.forEach(({ layer, type, isLine }) => {
-    if (!isLine && (type === 'ferry' || type === 'railway')) layer.setStyle({ radius: placeRadius(map.getZoom()) })
+  // Every route layer that is not the line itself is a stop marker.
+  routeLayers.forEach(({ layer, isLine }) => {
+    if (!isLine) layer.setStyle({ radius: placeRadius(map.getZoom()) })
   })
 }
 map.on('zoomend', syncMarkerSizes)
