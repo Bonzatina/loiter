@@ -11,8 +11,9 @@
 export interface RouteLine {
   /** Page slug this line links to; also the popup title when no page exists. */
   slug: string
+  /** One of the taxonomy's `routeKinds`, which says how the line is drawn. */
   type: 'railway' | 'ferry'
-  /** Ordered points; the first and last get a marker. */
+  /** Ordered points; which of them get a marker is the route kind's `stops`. */
   points: [number, number][]
   /** Name shown for the far end. */
   terminus: string

@@ -95,7 +95,7 @@ ${showFame ? `<div class="fame-bar">
     taxonomy: ${JSON.stringify({
       areaType: site.taxonomy.areaType,
       subareaType: site.taxonomy.subareaType,
-      routeTypes: site.taxonomy.routeTypes,
+      routeKinds: site.taxonomy.routeKinds,
       labelKeys: site.taxonomy.labelKeys,
     })},
     fame: ${showFame ? JSON.stringify({

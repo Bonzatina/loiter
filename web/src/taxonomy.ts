@@ -8,6 +8,29 @@
 // of fields — `area` and `subarea` — and everything downstream reads only those.
 // Adding a third shape means adding an entry here, not an `if` in the renderer.
 
+/**
+ * One kind of route: a page type drawn as a line with stop markers. How the line
+ * looks, where its markers stand and what its list section is called are data
+ * here, so a third kind — a cable car, say — is one more entry and no change in
+ * scripts/map.js. The colour is not here: it is `MARKER_COLOR[type]`, with every
+ * other marker colour.
+ */
+export interface RouteKind {
+  /** The page `type:`, and the `type` of a line in map-routes.ts. */
+  type: string
+  /** SVG dash pattern of the line; null draws it solid. */
+  dash: string | null
+  /**
+   * Where the stop markers stand. `ends`: the first and the last point, named in
+   * the popup as the start station and the terminus — a railway's line bends
+   * through a dozen points that are not stations. `all`: every point — a ferry's
+   * two points are its two landings, and neither is the "start".
+   */
+  stops: 'ends' | 'all'
+  /** Key into UI_STRINGS for the list section heading. */
+  labelKey: string
+}
+
 export interface Taxonomy {
   /** Stable id; appears in comments, warnings and the content check. */
   id: 'city' | 'rural'
@@ -36,10 +59,11 @@ export interface Taxonomy {
   typeDirs: string[]
 
   /**
-   * Page types drawn as points but filtered by the `transport` legend button
-   * rather than by a domain. Empty for cities, where transport is out of scope.
+   * The kinds of route this geography has, in the order their sections appear in
+   * the list. Their pages are filtered by the `transport` legend button rather
+   * than by a domain. Empty for cities, where transport is out of scope.
    */
-  routeTypes: string[]
+  routeKinds: RouteKind[]
 
   /**
    * Page types offered in the «Рядом» list of an object page — the things a reader
@@ -66,7 +90,7 @@ export const CITY_TAXONOMY: Taxonomy = {
   flatDirs: ['districts', 'concepts', 'people', 'sources'],
   ignoreDirs: [],
   typeDirs: ['quarters', 'places'],
-  routeTypes: [],
+  routeKinds: [],
   nearbyTypes: ['place'],
   labelKeys: { area: 'districts', subarea: 'quarters' },
 }
@@ -84,7 +108,15 @@ export const RURAL_TAXONOMY: Taxonomy = {
   // probed as a region. `topics/` is empty.
   ignoreDirs: ['sources', 'raw', 'topics'],
   typeDirs: ['settlements', 'places', 'railways', 'ferries'],
-  routeTypes: ['railway', 'ferry'],
+  routeKinds: [
+    { type: 'railway', dash: null,   stops: 'ends', labelKey: 'railways' },
+    { type: 'ferry',   dash: '8, 5', stops: 'all',  labelKey: 'ferries' },
+  ],
   nearbyTypes: ['place', 'settlement', 'railway', 'ferry'],
   labelKeys: { area: 'regions', subarea: 'settlements' },
+}
+
+/** The page types that are routes — see `RouteKind`. */
+export function routeTypes(taxonomy: Taxonomy): string[] {
+  return taxonomy.routeKinds.map(k => k.type)
 }

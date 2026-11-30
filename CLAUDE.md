@@ -77,7 +77,9 @@ internal pair, **`area` and `subarea`**, and every renderer reads only those. `d
 templates. Adding a third geography means an entry in `taxonomy.ts`, not an `if`.
 
 The taxonomy also carries `flatDirs`, `ignoreDirs`, `typeDirs`, the two page types
-(`areaType`/`subareaType`), the `routeTypes` the `transport` legend button filters, the
+(`areaType`/`subareaType`), the `routeKinds` — one entry per kind of route line, saying how its line is dashed, whether
+stop markers stand at its two ends or at every point, and what its list section is called;
+their pages are what the `transport` legend button filters — the
 `nearbyTypes` an object page's «Рядом» list chooses from (places only in a city, where a
 quarter's marker is the neighbourhood the reader already stands in; settlements, railways
 and ferries too in the countryside, where they are destinations), and the

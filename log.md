@@ -1234,3 +1234,20 @@ Also: in search fragments a section heading ran into the sentence after it — �
 The copy of Leaflet added to `web/vendor/` earlier today had no way of saying it was out of date: nothing watches a folder. It is now the npm package `leaflet`, pinned to exactly 1.9.4, and the server mounts the package's `dist` at the same `/vendor/leaflet` address — the URLs and their fingerprints did not change, so nothing a reader has cached is invalidated. npm checks the bytes against the lockfile; the files served still match the SHA-256 hashes leafletjs.com publishes. `web/vendor/` and its `.gitattributes` rule are gone. The lockfile was checked as CLAUDE.md asks: 129 `resolved` URLs, all on registry.npmjs.org.
 
 New `.github/dependabot.yml` watches this one package, monthly. At the time of writing 1.9.4 is still the latest stable release and 2.0 is in beta (2.0.0-beta.5, 2026-11-19). The pin is deliberate: Leaflet 2 drops the global `L` that `map.js` and `cities.js` are written against, so a pull request offering it is a notice that the release exists, not a change to merge. Dependabot itself has not run yet — whether it opens anything is seen only on GitHub.
+
+## [2026-11-30] feat | Route kinds are taxonomy data
+
+`scripts/map.js` no longer names `railway` or `ferry`. The taxonomy's `routeTypes`
+list became `routeKinds`: per kind, the dash pattern of the line, where the stop markers
+stand (`ends` for a railway, `all` for a ferry's two landings) and the UI key of the list
+section. The client draws and lists from that; `routeTypes(taxonomy)` gives the bare type
+list to the server code that needs it. A third kind of route is now one entry in
+`taxonomy.ts`, a colour in `MARKER_COLOR` and a heading in `UI_STRINGS`.
+
+Checked in headless Edge on Dunakanyar, Balaton, Malé Karpaty (EN) and Berlin, before and
+after: every SVG path with its style and the list HTML, on load, with transport off and on
+again, zoomed, in two searches and after clearing — 31 states identical.
+
+One visible change, deliberate: a railway's stop popup was titled with the page SLUG
+(`Balatonfenyves-kisvaut`), while a ferry's and every other marker's used the page
+title. Both now use the title, in the reader's language.

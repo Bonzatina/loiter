@@ -40,6 +40,11 @@ const wikiBase = siteBase          // prefix for a page link
 const mapBase  = siteBase          // this city's map page
 function pageTitle(p) { return (lang === 'en' && p.enTitle) ? p.enTitle : p.title }
 
+// Route kinds by page type: how a line is drawn, where its stops stand, what its
+// list section is called. All of it is the taxonomy's; a city has none.
+const routeKind = new Map(taxonomy.routeKinds.map(k => [k.type, k]))
+const isRoute = type => routeKind.has(type)
+
 let searchQuery = ''
 
 function matchesQuery(p, q) {
@@ -62,7 +67,7 @@ function isVisible(type, domain) {
   // Railways and ferries have no domain of their own; the `transport` button
   // filters them. Which types those are comes from the taxonomy, so a city — where
   // transport is out of scope — simply has none.
-  if (taxonomy.routeTypes.includes(type)) return activeTypes.has('transport')
+  if (isRoute(type)) return activeTypes.has('transport')
   if (type === 'place') {
     if (domain) {
       for (const d of domain.split(',').map(s => s.trim())) {
@@ -110,46 +115,38 @@ function markerRadius(p) {
   // One radius for the area role, city or region: the same kind of object should
   // look the same size after switching sites.
   if (p.type === taxonomy.areaType) return 9
-  if (p.type === 'place' || taxonomy.routeTypes.includes(p.type)) return placeRadius(map.getZoom())
+  if (p.type === 'place' || isRoute(p.type)) return placeRadius(map.getZoom())
   return 8.8
 }
 
 const routeLayers = []
 
 routes.forEach(r => {
-  const line = L.polyline(r.points, {
-    color: colors[r.type] ?? '#888',
-    opacity: 0.35,
-    weight: 3,
-    dashArray: r.type === 'ferry' ? '8, 5' : null,
-  }).addTo(map)
+  const kind = routeKind.get(r.type)
+  if (!kind) return
+  const color = colors[r.type] ?? '#888'
+  const line = L.polyline(r.points, { color, opacity: 0.35, weight: 3, dashArray: kind.dash }).addTo(map)
   routeLayers.push({ layer: line, type: r.type, isLine: true, slug: r.slug })
 
-  if (r.type === 'railway') {
-    const color = colors.railway
-    const opts = { radius: placeRadius(map.getZoom()), color, fillColor: color, fillOpacity: 0.8, weight: 1.5 }
-    const start = r.points[0]
-    const end   = r.points[r.points.length - 1]
-    const m1 = L.circleMarker(start, opts).addTo(map)
-      .bindPopup(`<strong>${r.slug}</strong><br><small>${ui.startStation}</small><br><a href="${wikiBase}/${encodeURIComponent(r.slug)}">${ui.open}</a>`)
-    const m2 = L.circleMarker(end, opts).addTo(map)
-      .bindPopup(`<strong>${r.slug}</strong><br><small>${ui.terminus}: ${r.terminus}</small><br><a href="${wikiBase}/${encodeURIComponent(r.slug)}">${ui.open}</a>`)
-    routeLayers.push({ layer: m1, type: r.type, isLine: false, slug: r.slug })
-    routeLayers.push({ layer: m2, type: r.type, isLine: false, slug: r.slug })
-  }
+  // The page-map template sends only lines whose page this site serves, so the
+  // page is there; the slug is a fallback, not a case that occurs.
+  const page = pageBySlug.get(r.slug)
+  const head = `<strong>${page ? pageTitle(page) : r.slug}</strong><br>`
+  const link = `<br><a href="${wikiBase}/${encodeURIComponent(r.slug)}">${ui.open}</a>`
+  const last = r.points.length - 1
+  const opts = { radius: placeRadius(map.getZoom()), color, fillColor: color, fillOpacity: 0.8, weight: 1.5 }
 
-  if (r.type === 'ferry') {
-    const color = colors.ferry
-    const page = pageBySlug.get(r.slug)
-    const opts = { radius: placeRadius(map.getZoom()), color, fillColor: color, fillOpacity: 0.8, weight: 1.5 }
-    r.points.forEach(pt => {
-      const popup = page
-        ? `<strong>${pageTitle(page)}</strong><br><small>ferry</small><br><a href="${wikiBase}/${encodeURIComponent(page.slug)}">${ui.open}</a>`
-        : `<strong>${r.slug}</strong><br><small>${ui.terminus}: ${r.terminus}</small>`
-      const m = L.circleMarker(pt, opts).addTo(map).bindPopup(popup)
-      routeLayers.push({ layer: m, type: r.type, isLine: false, slug: r.slug })
-    })
-  }
+  r.points.forEach((pt, i) => {
+    let note
+    if (kind.stops === 'ends') {
+      if (i !== 0 && i !== last) return
+      note = i === 0 ? ui.startStation : `${ui.terminus}: ${r.terminus}`
+    } else {
+      note = r.type
+    }
+    const m = L.circleMarker(pt, opts).addTo(map).bindPopup(`${head}<small>${note}</small>${link}`)
+    routeLayers.push({ layer: m, type: r.type, isLine: false, slug: r.slug })
+  })
 })
 
 // ── Markers ───────────────────────────────────────────────────────────────
@@ -255,7 +252,7 @@ function syncMarkerSizes() {
   markerObjects.forEach(({ marker, page: p }) => {
     // The same test markerRadius applies: which types are routes is the taxonomy's
     // to say, not this file's.
-    if (p.type === 'place' || taxonomy.routeTypes.includes(p.type))
+    if (p.type === 'place' || isRoute(p.type))
       marker.setStyle({ radius: placeRadius(map.getZoom()) })
   })
   // Every route layer that is not the line itself is a stop marker.
@@ -309,13 +306,10 @@ function renderList(visible, opts = {}) {
     })
   }
   html += section(ui.places, byType('place'), 'place')
-  // Rural only: a city's taxonomy lists no route types, so neither section appears.
-  if (taxonomy.routeTypes.includes('railway') && (isVisible('railway') || opts.searchMode)) {
-    html += section(ui.railways, byType('railway'), 'railway')
-  }
-  if (taxonomy.routeTypes.includes('ferry') && (isVisible('ferry') || opts.searchMode)) {
-    html += section(ui.ferries, byType('ferry'), 'ferry')
-  }
+  // One section per route kind. A city's taxonomy lists none, so none appears.
+  taxonomy.routeKinds.forEach(k => {
+    if (isVisible(k.type) || opts.searchMode) html += section(ui[k.labelKey], byType(k.type), k.type)
+  })
   html += section(ui.people, people, 'person')
   if (!html) html = `<p class="hint">${ui.noItems}</p>`
   document.getElementById('list-content').innerHTML = html

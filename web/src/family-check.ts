@@ -4,6 +4,7 @@ import matter from 'gray-matter'
 import { SITES, FAMILY_ROOT, ENGINE_REFERENCE_DIR, type Site } from './cities'
 import { MARKER_COLOR, DOMAIN_COLOR, LEGEND_TYPES, DOMAIN_VOCABULARY } from './constants'
 import { loadWikiPages, type WikiPage } from './wiki'
+import { routeTypes } from './taxonomy'
 
 // ── Family check ─────────────────────────────────────────────────────────────
 // `npm run check` (second half) — holds the subprojects to ONE shape. Where
@@ -395,7 +396,7 @@ async function checkContent(): Promise<void> {
   for (const sp of SUBPROJECTS) {
     const { docs, slugs } = await docsOf(sp)
     const tax = sp.sites[0].taxonomy
-    const mapTypes = new Set([tax.areaType, tax.subareaType, 'place', ...tax.routeTypes])
+    const mapTypes = new Set([tax.areaType, tax.subareaType, 'place', ...routeTypes(tax)])
     const ruTitle = new Map(docs.filter(d => d.lang === 'ru').map(d => [d.page.slug, String(d.data.title ?? '')]))
 
     // Sources live on the about page only.
@@ -435,7 +436,7 @@ async function checkContent(): Promise<void> {
     }
     for (const d of docs) {
       if (!mapTypes.has(d.page.type)) continue
-      const isPlace = d.page.type === 'place' || tax.routeTypes.includes(d.page.type)
+      const isPlace = d.page.type === 'place' || routeTypes(tax).includes(d.page.type)
       const p = titleProblem(d, ruTitle.get(d.page.slug) ?? '', isPlace && towns.size ? towns : undefined)
       if (p) titles.push(`${pad(p, 12)} ${d.rel}: ${String(d.data.title ?? '')}`)
     }

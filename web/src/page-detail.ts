@@ -7,6 +7,7 @@ import { UI_STRINGS, markerColorFor } from './constants'
 import { nearest, formatDistance } from './nearby'
 import { esc } from './html'
 import type { Seo } from './seo'
+import { routeTypes } from './taxonomy'
 import { notesEnabled, stamp, notesContact, NOTE_MAX, type NoteErrorCode, type NoteValues } from './notes'
 
 /** State of the visitor-note form after a submission attempt. */
@@ -131,8 +132,8 @@ function renderNearby(site: Site, page: WikiPage, pages: WikiPage[], lang: Lang)
   // Shown on the pages of things that stand at one spot: a place, a quarter or a
   // settlement, a railway, a ferry. A district or a region may carry coordinates
   // for its marker, but "near the district" names nothing a reader could walk from.
-  const { subareaType, routeTypes, nearbyTypes } = site.taxonomy
-  if (!['place', subareaType, ...routeTypes].includes(page.type)) return ''
+  const { subareaType, nearbyTypes } = site.taxonomy
+  if (!['place', subareaType, ...routeTypes(site.taxonomy)].includes(page.type)) return ''
   const around = nearest(page, pages, nearbyTypes)
   if (!around.length) return ''
   const ui = UI_STRINGS[lang]

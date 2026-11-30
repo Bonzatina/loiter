@@ -44,7 +44,7 @@ export const DOMAIN_COLOR: Record<string, string> = {
  * `domain` (sights/museums/nature/thermal/lookout/transport) for filtering to
  * work; `sights` is the default bucket for places without a filtered domain.
  * `transport` also covers the `railway` and `ferry` page types — see
- * `taxonomy.routeTypes` and `isVisible` in scripts/map.js.
+ * `taxonomy.routeKinds` and `isVisible` in scripts/map.js.
  *
  * A site shows its taxonomy's two structural buttons plus `sights` plus whichever
  * domains it lists in `site.domains` — see `legendFor` below. Adding a domain to
