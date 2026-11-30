@@ -4,6 +4,7 @@ import { renderHeader, renderHtmlDocument } from './shared'
 import { UI_STRINGS } from './constants'
 import { plural } from './plural'
 import { homeUrl, assetsPrefix } from './routes'
+import { versioned } from './static-files'
 
 /** A city and how much of it is written up — the card needs both. */
 export interface CityCard {
@@ -92,7 +93,7 @@ export function renderCitiesPage(cards: CityCard[], lang: Lang = 'ru'): string {
     ui: ${JSON.stringify({ locating: ui.locating, geo: ui.geo })}
   }
 </script>
-<script src="/scripts/cities.js"></script>`,
+<script src="${versioned('/scripts/cities.js')}"></script>`,
   })
 }
 

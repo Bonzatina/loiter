@@ -28,6 +28,8 @@ Loiter/
 │   │   ├── server.ts           ← routing, static mounts, notes endpoint
 │   │   ├── markdown.ts         ← page-body pipeline: wikilinks, asset paths (pure, tested)
 │   │   ├── html.ts             ← esc() — for anything that came in with a request
+│   │   ├── static-files.ts     ← content fingerprints for styles/scripts, cache lifetimes
+│   │   ├── build-info.ts       ← the footer date: the family repo's last commit
 │   │   ├── page-map.ts / page-detail.ts / page-about.ts / page-cities.ts
 │   │   ├── shared.ts           ← <html> shell, header, language + city switcher
 │   │   ├── routes.ts           ← URL builders (city- and language-aware)

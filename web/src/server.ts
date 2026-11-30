@@ -1,8 +1,6 @@
 import express from 'express'
 import compression from 'compression'
 import fs from 'fs/promises'
-import path from 'path'
-import { fileURLToPath } from 'url'
 import matter from 'gray-matter'
 import { CITIES, getCity, assetsRoot, type City } from './cities'
 import type { Lang } from './lang'
@@ -15,11 +13,7 @@ import { debugSitesEnabled } from './constants'
 import { renderRuralDebugPage } from './page-debug'
 import { renderBody } from './markdown'
 import { esc } from './html'
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const STYLES_ROOT  = path.resolve(__dirname, '../styles')
-const SCRIPTS_ROOT = path.resolve(__dirname, '../scripts')
-const OWN_ASSETS   = path.resolve(__dirname, '../assets')
+import { STYLES_ROOT, SCRIPTS_ROOT, OWN_ASSETS, IMMUTABLE, IMAGE_MAX_AGE } from './static-files'
 
 const app = express()
 const PORT = process.env.PORT ? Number(process.env.PORT) : 4848
@@ -29,14 +23,23 @@ const PORT = process.env.PORT ? Number(process.env.PORT) : 4848
 app.set('trust proxy', 1)
 
 app.use(compression())
-app.use('/styles',  express.static(STYLES_ROOT))
-app.use('/scripts', express.static(SCRIPTS_ROOT))
-app.use('/assets',  express.static(OWN_ASSETS))
+
+// Stylesheets and scripts: cached for a year when the URL carries the content
+// fingerprint the templates add (see static-files.ts), revalidated as before when
+// it does not — a hand-typed URL, or a file one stylesheet pulls in from another.
+const fingerprinted: Parameters<typeof express.static>[1] = {
+  setHeaders(res) {
+    if (typeof res.req.query.v === 'string') res.setHeader('Cache-Control', IMMUTABLE)
+  },
+}
+app.use('/styles',  express.static(STYLES_ROOT, fingerprinted))
+app.use('/scripts', express.static(SCRIPTS_ROOT, fingerprinted))
+app.use('/assets',  express.static(OWN_ASSETS, { maxAge: IMAGE_MAX_AGE }))
 
 // Each city's images are served from its own subproject, under that city's URL
 // namespace. Nothing is copied: the aggregator reads the subprojects in place.
 for (const city of CITIES) {
-  app.use(assetsPrefix(city.slug), express.static(assetsRoot(city)))
+  app.use(assetsPrefix(city.slug), express.static(assetsRoot(city), { maxAge: IMAGE_MAX_AGE }))
 }
 
 // ── Wikilink targets ─────────────────────────────────────────────────────────

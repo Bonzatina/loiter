@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { stripLeadingH1, processWikilinks, processAssetPaths, renderBody } from '../src/markdown'
+import { stripLeadingH1, processWikilinks, processAssetPaths, renderBody, lazyImages } from '../src/markdown'
 import { esc } from '../src/html'
+import { versioned } from '../src/static-files'
 
 const here = (): string => '/berlin'
 
@@ -84,6 +85,35 @@ test('renderBody: a wikilink with an escaped pipe survives inside a table', () =
     '/dresden/assets',
   )
   assert.match(html, /<td><a href="\/dresden\/Zwinger">Цвингер<\/a><\/td>/)
+})
+
+test('lazyImages: the first image stays eager, the rest are deferred', () => {
+  assert.equal(
+    lazyImages('<p><img src="a.jpg" alt=""></p><p><img src="b.jpg" alt=""><img src="c.jpg" alt=""></p>'),
+    '<p><img src="a.jpg" alt=""></p><p><img loading="lazy" decoding="async" src="b.jpg" alt="">' +
+    '<img loading="lazy" decoding="async" src="c.jpg" alt=""></p>',
+  )
+  assert.equal(lazyImages('<p>без картинок</p>'), '<p>без картинок</p>')
+})
+
+test('renderBody: an <img typed inside a code block is not counted as an image', () => {
+  const html = renderBody(
+    '`<img src="x">`\n\n![А](/assets/a.jpg)\n\n![Б](/assets/b.jpg)\n',
+    () => '/dresden',
+    '/dresden/assets',
+  )
+  assert.match(html, /<img src="\/dresden\/assets\/a\.jpg"/)
+  assert.match(html, /<img loading="lazy" decoding="async" src="\/dresden\/assets\/b\.jpg"/)
+})
+
+test('versioned: own stylesheets and scripts get a fingerprint, the rest pass through', () => {
+  assert.match(versioned('/styles/shared.css'), /^\/styles\/shared\.css\?v=[0-9a-f]{8}$/)
+  assert.match(versioned('/scripts/map.js'), /^\/scripts\/map\.js\?v=[0-9a-f]{8}$/)
+  assert.equal(versioned('/styles/shared.css'), versioned('/styles/shared.css'))
+  assert.notEqual(versioned('/styles/shared.css').split('?')[1], versioned('/styles/map.css').split('?')[1])
+  assert.equal(versioned('/styles/no-such-file.css'), '/styles/no-such-file.css')
+  assert.equal(versioned('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'), 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css')
+  assert.equal(versioned('/berlin/assets/a.jpg'), '/berlin/assets/a.jpg')
 })
 
 test('esc neutralises markup and both kinds of quote', () => {

@@ -44,6 +44,18 @@ export function processAssetPaths(text: string, assetsBase: string): string {
   return text.replace(/(!\[[^\]]*\]\()\/assets\//g, `$1${assetsBase}/`)
 }
 
+/**
+ * Every image but the first is fetched only as the reader scrolls towards it. The
+ * first is left eager on purpose: it sits at the top of the page, is usually the
+ * largest thing in view, and deferring it would slow down exactly the picture the
+ * reader is waiting for. Runs on rendered HTML, where an `<img` typed inside a code
+ * block is already `&lt;img` and cannot be mistaken for a tag.
+ */
+export function lazyImages(html: string): string {
+  let n = 0
+  return html.replace(/<img /g, tag => (n++ === 0 ? tag : '<img loading="lazy" decoding="async" '))
+}
+
 /** Markdown body (frontmatter already removed) → HTML for the detail page. */
 export function renderBody(
   content: string,
@@ -54,5 +66,5 @@ export function renderBody(
     processWikilinks(stripLeadingH1(content), prefixFor),
     assetsBase,
   )
-  return marked.parse(text) as string
+  return lazyImages(marked.parse(text) as string)
 }

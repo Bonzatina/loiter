@@ -2,6 +2,8 @@ import { CITIES, type City } from './cities'
 import type { Lang } from './lang'
 import { UI_STRINGS } from './constants'
 import { homeUrl, aboutUrl, projectAboutUrl, wikiUrl, citiesUrl } from './routes'
+import { versioned } from './static-files'
+import { lastUpdated } from './build-info'
 
 export interface LangConfig {
   current: Lang
@@ -81,9 +83,11 @@ export function renderHtmlDocument(opts: {
 }): string {
   const htmlLang = opts.lang ?? 'ru'
   const styleLinks = opts.styles
-    .map(href => `  <link rel="stylesheet" href="${href}"/>`)
+    .map(href => `  <link rel="stylesheet" href="${versioned(href)}"/>`)
     .join('\n')
-  const updated = new Date().toISOString().slice(0, 10)
+  // The date of the last change, not of the request — and nothing at all where it
+  // cannot be known, rather than a guess.
+  const updated = lastUpdated()
   return `<!DOCTYPE html>
 <html lang="${htmlLang}">
 <head>
@@ -94,7 +98,7 @@ ${styleLinks}
 </head>
 <body>
 ${opts.body}
-<footer>© bonzatina · ${updated}</footer>
+<footer>© bonzatina${updated ? ` · ${updated}` : ''}</footer>
 <script data-goatcounter="https://bonzatina.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
 </body>

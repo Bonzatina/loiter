@@ -3,6 +3,7 @@ import type { Lang } from './lang'
 import { toClientPages, type WikiPage } from './wiki'
 import { MARKER_COLOR, DOMAIN_COLOR, UI_STRINGS, FAME_LEVELS, fameSliderEnabled, legendFor } from './constants'
 import { renderHeader, renderHtmlDocument } from './shared'
+import { versioned } from './static-files'
 
 export function renderPage(city: City, pages: WikiPage[], lang: Lang = 'ru'): string {
   const ui = UI_STRINGS[lang]
@@ -100,6 +101,6 @@ ${showFame ? `<div class="fame-bar">
     }) : 'null'}
   }
 </script>
-<script src="/scripts/map.js"></script>`,
+<script src="${versioned('/scripts/map.js')}"></script>`,
   })
 }
