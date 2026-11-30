@@ -178,6 +178,14 @@ async function loadSite(site: Site): Promise<WikiPage[]> {
 const cache = new Map<string, WikiPage[]>()
 const inFlight = new Map<string, Promise<WikiPage[]>>()
 const watched = new Set<string>()
+const generation = new Map<string, number>()
+
+/**
+ * Goes up by one every time a site's content changed on disk. Anything derived
+ * from the page files and kept in memory — the full-text index — remembers the
+ * number it was built at and rebuilds when it has moved.
+ */
+export const contentGeneration = (site: Site): number => generation.get(site.slug) ?? 0
 
 /**
  * Drops a city's cache whenever any `.md` under its root changes, so content
@@ -192,6 +200,7 @@ function watchSite(site: Site): void {
     fsSync.watch(root, { recursive: true }, (_event, filename) => {
       if (typeof filename === 'string' && filename.endsWith('.md')) {
         cache.delete(site.slug)
+        generation.set(site.slug, contentGeneration(site) + 1)
       }
     }).unref()
   } catch (err) {

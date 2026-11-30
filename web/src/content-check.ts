@@ -89,6 +89,12 @@ async function main(): Promise<void> {
       } else {
         seen.set(key, p)
       }
+      // `/{site}/about` and `/{site}/search` are routes of the engine; a page with
+      // either name is shadowed by the route and can never be opened.
+      if (key === 'about' || key === 'search') {
+        problems++
+        console.log(`      ! page slug "${p.slug}" is taken by an engine route — ${p.filePath}`)
+      }
     }
   }
 

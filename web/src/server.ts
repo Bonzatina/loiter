@@ -13,6 +13,7 @@ import { debugSitesEnabled } from './constants'
 import { renderRuralDebugPage } from './page-debug'
 import { renderBody, excerpt } from './markdown'
 import { canonicalSite, seoForPage, renderRobots, renderSitemap } from './seo'
+import { searchSite, warmSearch } from './search'
 import { esc } from './html'
 import { STYLES_ROOT, SCRIPTS_ROOT, OWN_ASSETS, IMMUTABLE, IMAGE_MAX_AGE } from './static-files'
 
@@ -202,6 +203,16 @@ function mountSiteRoutes(lang: Lang, base: string): void {
     res.send(renderAboutPage(site, lang))
   })
 
+  // Search in the text of this site's pages, for the map's search box — see
+  // search.ts. Like `about`, it takes a name out of the page namespace: a page
+  // whose slug is `search` could not be opened, and `npm run check` says so.
+  app.get(`${base}/:site/search`, safe(async (req, res, next) => {
+    const site = getSite(req.params.site)
+    if (!site) { next(); return }
+    const q = typeof req.query.q === 'string' ? req.query.q : ''
+    res.json(await searchSite(site, lang, q))
+  }))
+
   app.get(`${base}/:site`, safe(async (req, res, next) => {
     const site = getSite(req.params.site)
     if (!site) { next(); return }
@@ -276,5 +287,11 @@ app.listen(PORT, () => {
   Promise.all(SITES.map(async site => {
     const pages = await loadWikiPages(site)
     return `${site.slug} ${pages.length}`
-  })).then(counts => console.log(`Wiki cache warm: ${counts.join(', ')}`))
+  })).then(counts => {
+    console.log(`Wiki cache warm: ${counts.join(', ')}`)
+    // After the page lists, so the two do not read the same files at once.
+    const started = Date.now()
+    return warmSearch(SITES).then(docs =>
+      console.log(`Search index warm: ${docs} texts in ${((Date.now() - started) / 1000).toFixed(1)} s`))
+  }).catch(err => console.error('[warm] failed:', err))
 })

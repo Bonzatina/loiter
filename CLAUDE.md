@@ -32,6 +32,7 @@ Loiter/
 │   │   ├── build-info.ts       ← the footer date: the family repo's last commit
 │   │   ├── seo.ts              ← canonical address, hreflang, robots.txt, sitemap.xml
 │   │   ├── nearby.ts           ← «Рядом» on an object page: nearest objects, distances
+│   │   ├── search.ts           ← search in the text of a site's pages (server side)
 │   │   ├── page-map.ts / page-detail.ts / page-about.ts / page-cities.ts
 │   │   ├── shared.ts           ← <html> shell, header, language + city switcher
 │   │   ├── routes.ts           ← URL builders (city- and language-aware)
@@ -260,6 +261,7 @@ complete way to choose.
 /about                   → project about page: shared prose + city list, NO sources
 /{city}                  → map + list for that city
 /{city}/about            → the same shared prose + THAT city's source list
+/{city}/search?q=…       → JSON: pages of that city whose TEXT matches, with a fragment
 /{city}/{slug}           → wiki page
 /{city}/assets/{file}    → that city's images (served from wiki_{city}/web/assets)
 /en, /en/about, /en/{city}, /en/{city}/about, /en/{city}/{slug}   → English mirror
@@ -475,6 +477,20 @@ Express + Leaflet (TypeScript via `tsx`). Run with `cd web && npm install && npm
 3003 (Berlin), 3004 (Wrocław), 3005 (Dresden), so the combined site and any subproject can
 run side by side.
 
+- **Search has two halves.** Titles, tags and area names are matched in the browser
+  against the page list it already holds. Page bodies are not in the browser — shipping
+  them would cost megabytes before the first keystroke — so for those the query goes to
+  `/{site}/search` (`src/search.ts`), which answers with the pages that mention it and a
+  fragment around the match; the list shows them under «В тексте». One site at a time, like
+  everything else. Ranking is matches per length of text, so a page about a thing outranks
+  an overview that lists it; word endings are cut crudely (`stem`), not analysed. The
+  indexes are built in the background at startup. `about` and `search` are thereby taken
+  out of the page namespace, and `npm run check` fails on a page with either slug.
+- **A filtered-out marker is off the map, not transparent.** Legend buttons, the fame
+  slider and a search remove the markers they exclude (`setOnMap` in `scripts/map.js`); an
+  invisible marker still caught the pointer and opened its popup on a click in empty map.
+  Markers put back are re-stacked — lines, areas, sub-areas, then places — or the district
+  circles would cover what is inside them. Only the box selection dims instead of removing.
 - **Map + filterable list** — markers from page `coords`; the list follows the visible
   map area, with box-select and search. `district` markers are large and green, `quarter`
   markers blue-grey, `place` markers coloured by domain.

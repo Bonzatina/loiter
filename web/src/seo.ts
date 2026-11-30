@@ -115,6 +115,7 @@ export function renderRobots(origin: string): string {
     'User-agent: *',
     'Disallow: /note',
     'Disallow: /debug/',
+    'Disallow: /*/search',
     '',
     `Sitemap: ${absoluteUrl('/sitemap.xml', SITE_URL || origin)}`,
     '',

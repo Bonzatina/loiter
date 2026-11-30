@@ -44,6 +44,10 @@
   color: #222;
 }
 #search-input:focus { border-color: #1565c0; box-shadow: 0 0 0 2px rgba(21,101,192,0.1); }
+/* Chromium and Safari draw a clear button of their own inside a search field. The
+   page has one already — #search-clear, which also works in Firefox — and two
+   crosses side by side read as two different actions. */
+#search-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
 #search-clear {
   flex-shrink: 0;
   background: none;
@@ -160,3 +164,20 @@ h2 .count { font-size: 0.75rem; font-weight: 400; color: #aaa; margin-left: 6px;
 .locate-btn.locating { color: #1565c0; }
 .locate-btn.located  { color: #1565c0; }
 @media (max-width: 640px) { .map-help { display: none; } }
+
+/* Search matches found in the text of pages: a title and the fragment around the
+   match, one per line — a pill has no room for a sentence. */
+.text-hits { list-style: none; padding: 0; margin: 0; max-width: 760px; }
+.text-hits li { padding: 9px 0; border-bottom: 1px solid #f0f0f0; }
+.text-hits li:last-child { border-bottom: 0; }
+.text-hits a { color: #1565c0; text-decoration: none; font-size: 0.92rem; font-weight: 600; }
+.text-hits a:hover { text-decoration: underline; }
+.text-hits p { margin: 3px 0 0; font-size: 0.85rem; line-height: 1.5; color: #555; }
+.text-hits mark { background: #fff3b0; color: inherit; padding: 0 1px; border-radius: 2px; }
+.text-hits + .hint { margin-top: 14px; }
+
+/* While a search is on (scripts/map.js sets the class), the list keeps at least a
+   screen of height. The results change length with every keystroke; without a
+   floor the page would shrink under the reader and the browser would jump back to
+   the map each time. */
+body.searching .content { min-height: 100vh; }
