@@ -26,10 +26,13 @@ Loiter/
 │   │   ├── constants.ts        ← shared marker colours, legend, UI strings
 │   │   ├── wiki.ts             ← multi-root content loader (one root per city)
 │   │   ├── server.ts           ← routing, static mounts, notes endpoint
+│   │   ├── markdown.ts         ← page-body pipeline: wikilinks, asset paths (pure, tested)
+│   │   ├── html.ts             ← esc() — for anything that came in with a request
 │   │   ├── page-map.ts / page-detail.ts / page-about.ts / page-cities.ts
 │   │   ├── shared.ts           ← <html> shell, header, language + city switcher
 │   │   ├── routes.ts           ← URL builders (city- and language-aware)
 │   │   └── notes.ts            ← visitor notes → Resend
+│   ├── test/                   ← `npm test` — node:test through tsx, no extra dependency
 │   ├── scripts/map.js          ← shared Leaflet client; no city constants inside
 │   ├── styles/                 ← shared CSS (shared / map / detail / about / cities)
 │   └── assets/                 ← aggregator's own images only (logo, city cards)

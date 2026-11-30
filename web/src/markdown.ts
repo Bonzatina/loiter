@@ -1,0 +1,58 @@
+import { marked } from 'marked'
+
+// ── Page body pipeline ───────────────────────────────────────────────────────
+// Page bodies were written for a single-site app. Everything that adapts them to
+// the combined site happens here, on the text, so the source markdown never has to
+// change and stays valid in the standalone subproject app.
+//
+// Pure functions of their arguments: no registry, no disk, no request. Where a link
+// or an image should point is decided by the caller and handed in.
+
+/**
+ * The detail template already renders the frontmatter `title` as the page <h1>.
+ * Every page body also opens with a `# Title` heading (nice when reading the raw
+ * .md), which would render a second, duplicate <h1> after the meta badges —
+ * strip that leading H1 so the title isn't shown twice.
+ */
+export function stripLeadingH1(text: string): string {
+  return text.replace(/^\s*#\s+.*(\r?\n)+/, '')
+}
+
+/**
+ * `[[Slug]]` and `[[Slug|Label]]` → markdown links. `prefixFor` names the URL
+ * prefix a target lives under: for a city that is always the city itself, for the
+ * rural wiki it may be a sibling site — see `linkResolver` in server.ts.
+ *
+ * The pipe may arrive escaped (`[[Slug\|Label]]`): inside a markdown table a bare
+ * `|` would end the cell, so pages write it with a backslash.
+ */
+export function processWikilinks(text: string, prefixFor: (slug: string) => string): string {
+  const link = (slug: string, label: string): string =>
+    `[${label}](${prefixFor(slug.trim())}/${encodeURIComponent(slug.trim())})`
+  return text
+    .replace(/\[\[([^\]|]+?)\\?\|([^\]]+)\]\]/g, (_, slug, label) => link(slug, label))
+    .replace(/\[\[([^\]]+)\]\]/g, (_, slug) => link(slug, slug))
+}
+
+/**
+ * Bodies embed images as `/assets/name.jpg`. Rewrite that root-relative path to
+ * `assetsBase` (the site's own `/{slug}/assets`). Only the exact `/assets/` prefix
+ * of an image is touched — an absolute URL to another host (`https://…/assets/…`)
+ * is left alone.
+ */
+export function processAssetPaths(text: string, assetsBase: string): string {
+  return text.replace(/(!\[[^\]]*\]\()\/assets\//g, `$1${assetsBase}/`)
+}
+
+/** Markdown body (frontmatter already removed) → HTML for the detail page. */
+export function renderBody(
+  content: string,
+  prefixFor: (slug: string) => string,
+  assetsBase: string,
+): string {
+  const text = processAssetPaths(
+    processWikilinks(stripLeadingH1(content), prefixFor),
+    assetsBase,
+  )
+  return marked.parse(text) as string
+}

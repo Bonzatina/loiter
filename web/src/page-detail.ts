@@ -4,6 +4,7 @@ import type { Lang } from './lang'
 import { renderHeader, renderHtmlDocument, type LangConfig } from './shared'
 import { homeUrl, mapHighlightUrl } from './routes'
 import { UI_STRINGS } from './constants'
+import { esc } from './html'
 import { notesEnabled, stamp, notesContact, NOTE_MAX, type NoteErrorCode, type NoteValues } from './notes'
 
 /** State of the visitor-note form after a submission attempt. */
@@ -12,10 +13,6 @@ export interface NoteState {
   code?: NoteErrorCode
   values?: NoteValues
 }
-
-const esc = (s: string): string =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-   .replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 
 /** Both language blocks share these keys; widen the literal types to string. */
 type NoteStrings = { [K in keyof (typeof UI_STRINGS)['ru']['notes']]: string }

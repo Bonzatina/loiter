@@ -318,6 +318,26 @@ function clearHighlight() {
 
 const noCoords = allPages.filter(p => !p.coords)
 
+// What the list holds while a box selection is active: the shown markers inside the
+// box, plus the pages that have no marker at all — concepts and people, which no box
+// could ever contain. One definition, because there used to be four copies and two
+// of them forgot the second half: toggling a legend button or moving the fame slider
+// with a selection drawn made every concept and person vanish from the list.
+function selectionList() {
+  const bounds = selectionRect.getBounds()
+  const inside = markerObjects
+    .filter(({ page: p }) => shows(p) && bounds.contains(L.latLng(p.coords[0], p.coords[1])))
+    .map(({ page }) => page)
+  return [...inside, ...noCoords.filter(p => shows(p))]
+}
+
+/** Redraws markers and list after any filter changed, selection or not. */
+function refreshAfterFilterChange() {
+  syncMarkers()
+  if (selectionActive && selectionRect) renderList(selectionList())
+  else update()
+}
+
 function update() {
   if (selectionActive || searchQuery) return
   const bounds = map.getBounds()
@@ -346,10 +366,7 @@ function applySelection(bounds) {
   ).addTo(map)
 
   syncMarkers()
-  const visible = markerObjects
-    .filter(({ page: p }) => shows(p) && bounds.contains(L.latLng(p.coords[0], p.coords[1])))
-    .map(({ page }) => page)
-  renderList([...visible, ...noCoords.filter(p => shows(p))])
+  renderList(selectionList())
   syncDrawBtn()
   saveState()
 }
@@ -588,16 +605,7 @@ document.querySelectorAll('.legend-btn').forEach(btn => {
       activeTypes.add(type)
       btn.classList.remove('off')
     }
-    syncMarkers()
-    if (selectionActive) {
-      const bounds = selectionRect.getBounds()
-      const visible = markerObjects
-        .filter(({ page: p }) => shows(p) && bounds.contains(L.latLng(p.coords[0], p.coords[1])))
-        .map(({ page }) => page)
-      renderList(visible)
-    } else {
-      update()
-    }
+    refreshAfterFilterChange()
     saveState()
   })
 })
@@ -608,19 +616,6 @@ document.querySelectorAll('.legend-btn').forEach(btn => {
 
 const fameInput = document.getElementById('fame-slider')
 const fameOut = document.getElementById('fame-readout')
-
-function refreshAfterFilterChange() {
-  syncMarkers()
-  if (selectionActive && selectionRect) {
-    const bounds = selectionRect.getBounds()
-    const visible = markerObjects
-      .filter(({ page: p }) => shows(p) && bounds.contains(L.latLng(p.coords[0], p.coords[1])))
-      .map(({ page }) => page)
-    renderList(visible)
-  } else {
-    update()
-  }
-}
 
 function syncFameReadout() {
   if (!fameOut || !fame) return
@@ -705,16 +700,7 @@ function applySearch(q) {
   if (clearBtn) clearBtn.style.display = searchQuery ? '' : 'none'
 
   if (!searchQuery) {
-    syncMarkers()
-    if (selectionActive && selectionRect) {
-      const bounds = selectionRect.getBounds()
-      const visible = markerObjects
-        .filter(({ page: p }) => shows(p) && bounds.contains(L.latLng(p.coords[0], p.coords[1])))
-        .map(({ page }) => page)
-      renderList([...visible, ...noCoords.filter(p => shows(p))])
-    } else {
-      update()
-    }
+    refreshAfterFilterChange()
     return
   }
 

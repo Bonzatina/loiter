@@ -4,7 +4,6 @@ import fs from 'fs/promises'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import matter from 'gray-matter'
-import { marked } from 'marked'
 import { CITIES, getCity, assetsRoot, type City } from './cities'
 import type { Lang } from './lang'
 import { loadWikiPages, findPage, type WikiPage } from './wiki'
@@ -14,6 +13,8 @@ import { notesEnabled, validateNote, sendNote } from './notes'
 import type { NoteState } from './page-detail'
 import { debugSitesEnabled } from './constants'
 import { renderRuralDebugPage } from './page-debug'
+import { renderBody } from './markdown'
+import { esc } from './html'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const STYLES_ROOT  = path.resolve(__dirname, '../styles')
@@ -38,36 +39,18 @@ for (const city of CITIES) {
   app.use(assetsPrefix(city.slug), express.static(assetsRoot(city)))
 }
 
-// ── Markdown ─────────────────────────────────────────────────────────────────
-
-// The detail template already renders the frontmatter `title` as the page <h1>.
-// Every page body also opens with a `# Title` heading (nice when reading the raw
-// .md), which would render a second, duplicate <h1> after the meta badges —
-// strip that leading H1 so the title isn't shown twice.
-function stripLeadingH1(text: string): string {
-  return text.replace(/^\s*#\s+.*(\r?\n)+/, '')
-}
-
-/**
- * `[[Slug]]` and `[[Slug|Label]]` → links into the namespace of the site that
- * serves the target. For a city that is always the city itself. The rural wiki is
- * split over several sites, and its pages link across them — a concept shown on
- * every site mentions places in every landscape — so a target this site does not
- * serve goes to the sibling site that does, instead of to a 404 here.
- */
-function processWikilinks(text: string, prefixFor: (slug: string) => string): string {
-  const link = (slug: string, label: string): string =>
-    `[${label}](${prefixFor(slug.trim())}/${encodeURIComponent(slug.trim())})`
-  return text
-    .replace(/\[\[([^\]|]+?)\\?\|([^\]]+)\]\]/g, (_, slug, label) => link(slug, label))
-    .replace(/\[\[([^\]]+)\]\]/g, (_, slug) => link(slug, slug))
-}
+// ── Wikilink targets ─────────────────────────────────────────────────────────
+// The body pipeline itself lives in markdown.ts; what it cannot know is where a
+// link should lead, because that depends on the registry.
 
 /**
  * Which site's namespace a wikilink target belongs to, seen from `city`: the city
  * itself when it serves the slug (or nobody does), else the first sibling site out
- * of the same subproject that does. Built from the cached page lists, so it costs
- * nothing once the sites are warm.
+ * of the same subproject that does. For a city that is always the city itself. The
+ * rural wiki is split over several sites, and its pages link across them — a concept
+ * shown on every site mentions places in every landscape — so a target this site
+ * does not serve goes to the sibling site that does, instead of to a 404 here.
+ * Built from the cached page lists, so it costs nothing once the sites are warm.
  */
 async function linkResolver(city: City, nav: Lang): Promise<(slug: string) => string> {
   const own = wikiPrefix(city.slug, nav)
@@ -84,17 +67,6 @@ async function linkResolver(city: City, nav: Lang): Promise<(slug: string) => st
   return slug => elsewhere.get(slug.toLowerCase()) ?? own
 }
 
-/**
- * Page bodies were written for a single-city site and embed images as
- * `/assets/name.jpg`. Rewrite that root-relative path into the city namespace so
- * the markdown itself never has to change and stays valid in the standalone app.
- * Only the exact `/assets/` prefix is touched — an absolute URL to another host
- * (`https://…/assets/…`) is left alone.
- */
-function processAssetPaths(text: string, city: City): string {
-  return text.replace(/(!\[[^\]]*\]\()\/assets\//g, `$1${assetsPrefix(city.slug)}/`)
-}
-
 // ── Page rendering ───────────────────────────────────────────────────────────
 
 async function serveWikiPage(
@@ -105,7 +77,7 @@ async function serveWikiPage(
   noteState?: NoteState,
 ): Promise<void> {
   const page = await findPage(city, slug)
-  if (!page) { res.status(404).send(`Page not found: ${slug}`); return }
+  if (!page) { res.status(404).send(`Page not found: ${esc(slug)}`); return }
 
   const enPath = page.filePath.replace(/\.md$/, '.en.md')
   let hasEn = false
@@ -116,11 +88,7 @@ async function serveWikiPage(
 
   const raw = await fs.readFile(filePath, 'utf-8')
   const { content, data } = matter(raw)
-  const body = processAssetPaths(
-    processWikilinks(stripLeadingH1(content), await linkResolver(city, nav)),
-    city,
-  )
-  const bodyHtml = marked.parse(body) as string
+  const bodyHtml = renderBody(content, await linkResolver(city, nav), assetsPrefix(city.slug))
   const displayTitle = (data.title as string) || page.title
 
   res.send(renderDetailPage(
@@ -145,12 +113,26 @@ async function serveCityPicker(lang: Lang, res: express.Response): Promise<void>
   res.send(renderCitiesPage(cards, lang))
 }
 
+// ── Async handlers ───────────────────────────────────────────────────────────
+// Express 4 does not look at the promise an async handler returns: a rejection
+// there is an unhandled one, and Node ends the process on it. Every async route
+// goes through this, so a failure becomes a 500 for one request instead.
+
+type AsyncHandler = (
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction,
+) => Promise<void>
+
+const safe = (fn: AsyncHandler): express.RequestHandler =>
+  (req, res, next) => { fn(req, res, next).catch(next) }
+
 // ── Visitor notes ────────────────────────────────────────────────────────────
 // One endpoint for every city and page: both the city and the slug travel in the
 // form body. Post/Redirect/Get on success so a refresh cannot send the note
 // twice; on failure the page is re-rendered with the form open and the text kept.
 
-app.post('/note', express.urlencoded({ extended: false, limit: '32kb' }), async (req, res) => {
+app.post('/note', express.urlencoded({ extended: false, limit: '32kb' }), safe(async (req, res) => {
   if (!notesEnabled()) { res.status(404).send('Not found'); return }
 
   const body = (req.body ?? {}) as Record<string, unknown>
@@ -183,7 +165,7 @@ app.post('/note', express.urlencoded({ extended: false, limit: '32kb' }), async 
     console.error('[note] send failed:', err)
     await serveWikiPage(city, page.slug, nav, res, { status: 'err', code: 'mail', values: check.values })
   }
-})
+}))
 
 /** `?note=ok` after the redirect that follows a successful submission. */
 function noteBanner(req: express.Request): NoteState | undefined {
@@ -203,29 +185,31 @@ function mountCityRoutes(lang: Lang, base: string): void {
     res.send(renderAboutPage(undefined, lang))
   })
 
-  app.get(`${base}/:city/about`, async (req, res, next) => {
+  app.get(`${base}/:city/about`, (req, res, next) => {
     const city = getCity(req.params.city)
     if (!city) { next(); return }
     res.send(renderAboutPage(city, lang))
   })
 
-
-  app.get(`${base}/:city`, async (req, res, next) => {
+  app.get(`${base}/:city`, safe(async (req, res, next) => {
     const city = getCity(req.params.city)
     if (!city) { next(); return }
     await serveCityMap(city, lang, res)
-  })
+  }))
 
-  app.get(`${base}/:city/:slug`, async (req, res, next) => {
+  // `req.params.slug` arrives already percent-decoded by Express. Decoding it a
+  // second time threw on any slug holding a literal `%` — `/berlin/%25` — and,
+  // inside an async handler, took the process down with it.
+  app.get(`${base}/:city/:slug`, safe(async (req, res, next) => {
     const city = getCity(req.params.city)
     if (!city) { next(); return }
-    await serveWikiPage(city, decodeURIComponent(req.params.slug), lang, res, noteBanner(req))
-  })
+    await serveWikiPage(city, req.params.slug, lang, res, noteBanner(req))
+  }))
 }
 
 // Development aid, mounted only with DEBUG_SITES=on — see FEATURES.debugSites.
 if (debugSitesEnabled()) {
-  app.get('/debug/rural', async (_req, res) => {
+  app.get('/debug/rural', safe(async (_req, res) => {
     const rural = CITIES.filter(c => c.kind === 'rural')
     const sites = await Promise.all(rural.map(async c => {
       const pages = await loadWikiPages(c)
@@ -235,20 +219,32 @@ if (debugSitesEnabled()) {
       return { slug: c.slug, name: c.name.ru, areas: c.areas ?? [], points }
     }))
     res.send(renderRuralDebugPage(sites))
-  })
+  }))
   console.log('[debug] /debug/rural is mounted')
 }
 
 // EN first: /en must not be read as a city slug by the Russian tree.
-app.get('/en', async (_req, res) => { await serveCityPicker('en', res) })
+app.get('/en', safe(async (_req, res) => { await serveCityPicker('en', res) }))
 mountCityRoutes('en', '/en')
 
-app.get('/', async (_req, res) => { await serveCityPicker('ru', res) })
+app.get('/', safe(async (_req, res) => { await serveCityPicker('ru', res) }))
 mountCityRoutes('ru', '')
 
 // Anything left is a real 404 — an unknown city slug lands here via next().
 app.use((req, res) => {
-  res.status(404).send(`Not found: ${req.path} — <a href="${citiesUrl('ru')}">Loiter</a>`)
+  res.status(404).send(`Not found: ${esc(req.path)} — <a href="${citiesUrl('ru')}">Loiter</a>`)
+})
+
+// Last: whatever a handler threw or rejected with. A malformed percent-escape in
+// the URL (`/berlin/%E0`) is reported by Express itself as a 400 and keeps that
+// status; everything else is ours and is a 500. The detail goes to the log only —
+// Express's default handler would print a stack trace into the response.
+app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  const status = Number((err as { status?: unknown } | null)?.status)
+  if (status >= 400 && status < 500) { res.status(status).send('Bad request'); return }
+  console.error(`[error] ${req.method} ${req.path}:`, err)
+  if (res.headersSent) { res.end(); return }
+  res.status(500).send('Server error')
 })
 
 app.listen(PORT, () => {
