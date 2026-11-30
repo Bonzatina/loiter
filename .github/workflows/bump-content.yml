@@ -1,7 +1,10 @@
 # Nightly: move the submodule pointers to the tip of each city's branch, so content
 # written in a subproject reaches the combined site without anyone doing it by hand.
 #
-# It does NOT check the submodules out. All that has to change is a 40-character SHA
+# Before anything is committed the content is CHECKED — see "Check before publishing"
+# below. A failed check publishes nothing.
+#
+# Finding out what moved does NOT check the submodules out. All that has to change is a 40-character SHA
 # per city, and `git submodule update --remote` would download every working tree to
 # learn it — roughly 200 MB of photographs, nightly, to write six lines. `git ls-remote`
 # answers the same question in six requests, and `git update-index --cacheinfo` writes
@@ -124,6 +127,130 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
           { echo "### Pointers moved"; echo; echo "$moved"; } >> "$GITHUB_STEP_SUMMARY"
+
+      # ── Check before publishing ────────────────────────────────────────────────
+      # Until here the job moved pointers blind: whatever a subproject's branch held
+      # at 03:17 went live. Most of what can go wrong in content is caught by the
+      # loader's own check, and none of it is visible from a SHA — an area folder that
+      # no site lists in `areas` is served by nobody, so its objects simply vanish from
+      # every map; two pages with one slug make one of them unreachable; a card image
+      # renamed in a subproject leaves the picker with a broken picture.
+      #
+      # So the content the new pointers name is fetched and `content-check` runs
+      # against it. If it fails, NOTHING is published: the step fails, the commit below
+      # never runs, and the site stays on last night's content until the cause is fixed.
+      #
+      # Only when something moved. An unchanged set was checked the night it arrived.
+
+      - uses: actions/setup-node@v4
+        if: steps.bump.outputs.moved != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install the engine
+        if: steps.bump.outputs.moved != ''
+        working-directory: web
+        run: npm ci --no-audit --no-fund
+
+      - name: Fetch the content the pointers name — without the photographs
+        if: steps.bump.outputs.moved != ''
+        run: |
+          set -euo pipefail
+
+          # The check reads markdown and each subproject's engine source; it never
+          # opens a photograph. `--filter=blob:none` fetches a commit without file
+          # contents, and the sparse patterns then decide which contents are
+          # downloaded on checkout: everything except `web/assets/` and `raw/`, plus
+          # the one image per site the picker card needs. That is a couple of MB per
+          # subproject where a plain checkout is 200 MB for the family.
+          cards=$(cd web && npx tsx src/list-cards.ts)
+
+          # Fetched in a scratch directory and moved into place afterwards, for the
+          # reason the pointer step runs ls-remote outside the repository: inside it,
+          # checkout's Authorization header would be sent to the city repositories in
+          # place of the PAT.
+          work="${RUNNER_TEMP}/content"
+          mkdir -p "$work"
+
+          # Every gitlink in the INDEX — the moved ones at their new SHA, the rest
+          # where they were. The check is about the whole set that would go live.
+          while read -r sha path; do
+            url=$(git config -f .gitmodules --get "submodule.${path}.url")
+            dest="${work}/${path}"
+
+            patterns=('/*' '!/raw/' '!/web/assets/*')
+            while IFS=$'\t' read -r dir card; do
+              if [ "$dir" = "$path" ]; then patterns+=("/web/assets/${card}"); fi
+            done <<< "$cards"
+
+            git init -q "$dest"
+            git -C "$dest" remote add origin "$url"
+            git -C "$dest" sparse-checkout set --no-cone "${patterns[@]}"
+            # By SHA, not by branch: what is checked must be exactly what is recorded,
+            # even if the branch moved again in the last minute.
+            if ! out=$(git -C "$dest" fetch -q --depth 1 --filter=blob:none origin "$sha" 2>&1); then
+              echo "::error::${path}: cannot fetch ${sha:0:7} from ${url} — ${out}"
+              exit 1
+            fi
+            git -C "$dest" checkout -q --detach FETCH_HEAD
+
+            # The directory checkout left for the submodule is empty; the fetched tree
+            # takes its place, where the loader expects it.
+            if [ -d "$path" ]; then rmdir "$path"; fi
+            mv "$dest" "$path"
+            echo "  ${path}: ${sha:0:7}, $(du -sh --exclude=.git "$path" | cut -f1)"
+          done < <(git ls-files -s | awk '$1 == "160000" { print $2, $4 }')
+
+      - name: Check — this decides whether anything is published
+        if: steps.bump.outputs.moved != ''
+        working-directory: web
+        run: |
+          set -uo pipefail
+          # The engine's own tests first: they need no content, and a red engine
+          # would make the content verdict below meaningless.
+          if ! npm test; then
+            echo "::error::engine tests failed — pointers not moved"
+            exit 1
+          fi
+
+          if ! npx tsx src/content-check.ts | tee "${RUNNER_TEMP}/content-check.txt"; then
+            {
+              echo "### Content check failed — nothing was published"
+              echo
+              echo "The pointers were NOT moved. Lines marked \`!\` name what is wrong:"
+              echo
+              echo '```'
+              grep -B1 -A2 '^ *!' "${RUNNER_TEMP}/content-check.txt" || tail -20 "${RUNNER_TEMP}/content-check.txt"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::content check failed — pointers not moved; see the job summary"
+            exit 1
+          fi
+
+      # The family conventions — sources only on the about page, every cited host in
+      # the about lists, wikilinks that resolve, engines equal to the reference — are
+      # reported but do NOT hold content back. Several of them are settled by a commit
+      # in THIS repository made after the content lands (a new source host is added to
+      # web/src/about/ once the page citing it exists), so blocking on them would stop
+      # every ingest at the door until its follow-up arrived.
+      - name: Family conventions — reported, not blocking
+        if: steps.bump.outputs.moved != ''
+        working-directory: web
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          if ! npm run --silent check:family | tee "${RUNNER_TEMP}/family-check.txt"; then
+            {
+              echo "### Family check has findings — content was published anyway"
+              echo
+              echo '```'
+              grep -v ' ok *$' "${RUNNER_TEMP}/family-check.txt" | tail -60
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::family check has findings — see the job summary"
+          fi
 
       - name: Commit and push
         if: steps.bump.outputs.moved != ''

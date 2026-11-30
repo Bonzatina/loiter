@@ -332,7 +332,19 @@ Two paths, same filesystem layout, so the code never branches:
   the combined site by morning; `git submodule update --remote` by hand still works for
   anyone in a hurry.
 
-  The workflow does **not** check the submodules out. Only a SHA per city has to change,
+  **Nothing is published unchecked.** When a pointer moved, the job fetches the content
+  the new pointers name and runs the engine tests and `content-check` against it before
+  committing. A failure publishes nothing: the site stays on last night's content and the
+  run goes red, with the offending lines in its summary. What this catches cannot be seen
+  from a SHA — an area folder listed in no `areas` (its objects vanish from every map), a
+  duplicate slug, a renamed card image. The family conventions (`check:family`) run too
+  but only warn: several are settled by a later commit in this repository — a new source
+  host goes into `web/src/about/` after the page citing it exists — so blocking on them
+  would stop every ingest at the door. The fetch is `--filter=blob:none` with a sparse
+  checkout that leaves out `web/assets/` and `raw/`, plus the one card image per site
+  (`web/src/list-cards.ts`): about 40 MB for the family instead of 200.
+
+  To learn what moved, the workflow does **not** check the submodules out. Only a SHA per city has to change,
   and checking out to learn it would pull ~200 MB of photographs every night to write seven
   lines; `git ls-remote` answers the same question in seven requests and
   `git update-index --cacheinfo` writes the gitlink directly. Recording the branch tip
