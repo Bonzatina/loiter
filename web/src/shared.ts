@@ -1,4 +1,4 @@
-import { CITIES, type City } from './cities'
+import { SITES, type Site } from './cities'
 import type { Lang } from './lang'
 import { UI_STRINGS } from './constants'
 import { homeUrl, aboutUrl, projectAboutUrl, wikiUrl, citiesUrl } from './routes'
@@ -46,16 +46,16 @@ function renderLangSwitcher(
  * With no city (the picker), the summary reads «Все города» and the header is
  * otherwise identical — one header for the whole site.
  */
-function renderCitySwitcher(current: City | undefined, lang: Lang): string {
+function renderSiteSwitcher(current: Site | undefined, lang: Lang): string {
   const ui = UI_STRINGS[lang]
 
   // Grouped by kind: the rural wiki is a set of regions, not a city, and listing
   // it as a sixth city would misdescribe it. The group heading only appears once
   // there is more than one kind to separate.
-  const groups: [string, City[]][] = [
-    [ui.groupCities, CITIES.filter(c => c.kind === 'city')],
-    [ui.groupRural, CITIES.filter(c => c.kind === 'rural')],
-  ].filter(([, list]) => list.length > 0) as [string, City[]][]
+  const groups: [string, Site[]][] = [
+    [ui.groupCities, SITES.filter(c => c.kind === 'city')],
+    [ui.groupRural, SITES.filter(c => c.kind === 'rural')],
+  ].filter(([, list]) => list.length > 0) as [string, Site[]][]
 
   const body = groups.map(([heading, list]) => {
     const items = list.map(c => {
@@ -69,7 +69,7 @@ function renderCitySwitcher(current: City | undefined, lang: Lang): string {
   }).join('')
 
   return `<details class="city-switcher">
-    <summary title="${ui.chooseCity}"><span class="city-switcher-name">${current ? current.name[lang] : ui.allCities}</span></summary>
+    <summary title="${ui.chooseSite}"><span class="city-switcher-name">${current ? current.name[lang] : ui.allSites}</span></summary>
     <ul>
       ${body}
     </ul>
@@ -109,12 +109,12 @@ ${opts.body}
 }
 
 /**
- * The site header — one implementation for every page. `city` is undefined only
+ * The site header — one implementation for every page. `site` is undefined only
  * on the picker and the project-level about page; everything else in the header
  * looks and behaves the same either way.
  */
 export function renderHeader(
-  city: City | undefined,
+  site: Site | undefined,
   activePage?: string,
   langConfig?: LangConfig,
 ): string {
@@ -126,20 +126,20 @@ export function renderHeader(
 
   // Where the about link points depends on whether a city is in context: a city's
   // about page carries that city's sources, the project one carries none.
-  const aboutHref = city ? aboutUrl(city.slug, nav) : projectAboutUrl(nav)
+  const aboutHref = site ? aboutUrl(site.slug, nav) : projectAboutUrl(nav)
 
   // The language toggle stays on whatever page you are on.
   let ruHref: string
   let enHref: string
-  if (city && slug) {
-    ruHref = wikiUrl(city.slug, slug, 'ru')
-    enHref = wikiUrl(city.slug, slug, 'en')
+  if (site && slug) {
+    ruHref = wikiUrl(site.slug, slug, 'ru')
+    enHref = wikiUrl(site.slug, slug, 'en')
   } else if (activePage === 'about') {
-    ruHref = city ? aboutUrl(city.slug, 'ru') : projectAboutUrl('ru')
-    enHref = city ? aboutUrl(city.slug, 'en') : projectAboutUrl('en')
+    ruHref = site ? aboutUrl(site.slug, 'ru') : projectAboutUrl('ru')
+    enHref = site ? aboutUrl(site.slug, 'en') : projectAboutUrl('en')
   } else {
-    ruHref = city ? homeUrl(city.slug, 'ru') : citiesUrl('ru')
-    enHref = city ? homeUrl(city.slug, 'en') : citiesUrl('en')
+    ruHref = site ? homeUrl(site.slug, 'ru') : citiesUrl('ru')
+    enHref = site ? homeUrl(site.slug, 'en') : citiesUrl('en')
   }
   const langSwitcher = renderLangSwitcher(lang, ruHref, enHref, Boolean(slug) && !hasEn)
 
@@ -157,7 +157,7 @@ export function renderHeader(
     </nav>
   </div>
   <div class="header-row header-row-site">
-    ${renderCitySwitcher(city, nav)}
+    ${renderSiteSwitcher(site, nav)}
   </div>
 </header>`
 }

@@ -1,4 +1,4 @@
-import { CITIES, type City } from './cities'
+import { SITES, type Site } from './cities'
 import type { Lang } from './lang'
 import { renderHeader, renderHtmlDocument } from './shared'
 import { UI_STRINGS } from './constants'
@@ -8,8 +8,8 @@ import { seoBothLangs } from './seo'
 import { versioned } from './static-files'
 
 /** A city and how much of it is written up — the card needs both. */
-export interface CityCard {
-  city: City
+export interface SiteCard {
+  site: Site
   pages: number
 }
 
@@ -17,26 +17,26 @@ export interface CityCard {
 // The only page that knows about more than one city. Card images come from the
 // subprojects' own assets, so nothing needs downloading or duplicating here.
 
-export function renderCitiesPage(cards: CityCard[], lang: Lang = 'ru'): string {
+export function renderCitiesPage(cards: SiteCard[], lang: Lang = 'ru'): string {
   const ui = UI_STRINGS[lang]
 
-  const card = ({ city, pages }: CityCard) => `
-    <a class="city-card" href="${homeUrl(city.slug, lang)}" data-site="${city.slug}">
+  const card = ({ site, pages }: SiteCard) => `
+    <a class="city-card" href="${homeUrl(site.slug, lang)}" data-site="${site.slug}">
       <span class="city-card-image">
-        <img src="${assetsPrefix(city.slug)}/${city.cardImage}" alt="${city.name[lang]}" loading="lazy">
+        <img src="${assetsPrefix(site.slug)}/${site.cardImage}" alt="${site.name[lang]}" loading="lazy">
       </span>
       <span class="city-card-body">
-        <span class="city-card-name">${city.name[lang]}</span>
+        <span class="city-card-name">${site.name[lang]}</span>
         <span class="city-card-count">${pages} ${plural(pages, lang, ui.pages)}</span>
       </span>
     </a>`
 
   // Grouped by kind, so the rural wiki is not presented as a sixth city. Headings
   // appear only when there is more than one group to tell apart.
-  const groups: [string, CityCard[]][] = [
-    [ui.groupCities, cards.filter(c => c.city.kind === 'city')],
-    [ui.groupRural, cards.filter(c => c.city.kind === 'rural')],
-  ].filter(([, list]) => list.length > 0) as [string, CityCard[]][]
+  const groups: [string, SiteCard[]][] = [
+    [ui.groupCities, cards.filter(c => c.site.kind === 'city')],
+    [ui.groupRural, cards.filter(c => c.site.kind === 'rural')],
+  ].filter(([, list]) => list.length > 0) as [string, SiteCard[]][]
 
   const items = groups.map(([heading, list]) => {
     const grid = `<div class="city-grid">${list.map(card).join('')}
@@ -50,12 +50,12 @@ export function renderCitiesPage(cards: CityCard[], lang: Lang = 'ru'): string {
 
   // Only what the client needs to place and pick a site: name, where its centre is,
   // what kind it is and where to go. No page data — the picker never loads content.
-  const geoCities = cards.map(({ city }) => ({
-    slug: city.slug,
-    name: city.name[lang],
-    kind: city.kind,
-    center: city.center,
-    url: homeUrl(city.slug, lang),
+  const geoCities = cards.map(({ site }) => ({
+    slug: site.slug,
+    name: site.name[lang],
+    kind: site.kind,
+    center: site.center,
+    url: homeUrl(site.slug, lang),
   }))
 
   return renderHtmlDocument({
@@ -68,7 +68,7 @@ export function renderCitiesPage(cards: CityCard[], lang: Lang = 'ru'): string {
     seo: seoBothLangs(lang, citiesUrl),
     body: `${renderHeader(undefined, undefined, { current: lang })}
 <div class="cities-body">
-  <h1>${ui.chooseCity}</h1>
+  <h1>${ui.chooseSite}</h1>
   <p class="cities-intro">${intro}</p>
 
   <div class="find-me-box">
@@ -100,4 +100,4 @@ export function renderCitiesPage(cards: CityCard[], lang: Lang = 'ru'): string {
 }
 
 /** Registry order, so the picker and the switcher always agree. */
-export const cityOrder = (): City[] => CITIES
+export const siteOrder = (): Site[] => SITES

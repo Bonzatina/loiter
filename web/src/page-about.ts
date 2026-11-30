@@ -1,4 +1,4 @@
-import { CITIES, type City } from './cities'
+import { SITES, type Site } from './cities'
 import type { Lang } from './lang'
 import { renderHeader, renderHtmlDocument } from './shared'
 import { PROJECT_EMAIL, KOFI_URL } from './constants'
@@ -14,21 +14,21 @@ import { seoBothLangs } from './seo'
 // The shared prose is written once here. It used to be copy-pasted into five
 // nearly identical page-about.ts files, one per subproject.
 //
-// A city contributes exactly two things, both from `city.about`
+// A city contributes exactly two things, both from `site.about`
 // (src/about/{slug}.ts): the topic enumeration of the opening sentence, and its
 // ordered source list.
 
-export function renderAboutPage(city: City | undefined, lang: Lang = 'ru'): string {
+export function renderAboutPage(site: Site | undefined, lang: Lang = 'ru'): string {
   const isEn = lang === 'en'
-  const brand = city ? city.brand : 'Loiter'
-  const topics = city
-    ? city.about.topics[lang]
+  const brand = site ? site.brand : 'Loiter'
+  const topics = site
+    ? site.about.topics[lang]
     : (isEn
         ? 'architecture, history, museums, parks, culture'
         : 'архитектура, история, музеи, парки, культура')
 
   // Without a city the sentence describes the family, not one of its members.
-  const intro1 = city
+  const intro1 = site
     ? (isEn
         ? `${brand} is an interactive encyclopaedia for exploring the city: ${topics}, and specific places worth seeing with your own eyes.`
         : `${brand} — интерактивная энциклопедия для исследования города: ${topics} и конкретные места, которые стоит увидеть своими глазами.`)
@@ -69,8 +69,8 @@ export function renderAboutPage(city: City | undefined, lang: Lang = 'ru'): stri
   }
 
   // ── The part that differs between the two contexts ────────────────────────
-  const tail = city
-    ? city.about.sources.length === 0
+  const tail = site
+    ? site.about.sources.length === 0
       ? `
   <h2>${t.sourcesH2}</h2>
 
@@ -82,7 +82,7 @@ export function renderAboutPage(city: City | undefined, lang: Lang = 'ru'): stri
 
   <p class="images-note">${t.images}</p>
 
-  <ul class="sources-list">${city.about.sources.map(s => `
+  <ul class="sources-list">${site.about.sources.map(s => `
     <li>
       <span class="src-domain">${s.domain}</span>
       <span class="src-desc">${s[lang]}</span>
@@ -91,7 +91,7 @@ export function renderAboutPage(city: City | undefined, lang: Lang = 'ru'): stri
     : `
   <h2>${t.citiesH2}</h2>
 
-  <ul class="about-cities">${CITIES.map(c => `
+  <ul class="about-cities">${SITES.map(c => `
     <li><a href="${homeUrl(c.slug, lang)}">${c.name[lang]}</a></li>`).join('')}
   </ul>
 
@@ -103,8 +103,8 @@ export function renderAboutPage(city: City | undefined, lang: Lang = 'ru'): stri
     lang,
     title: t.pageTitle,
     styles: ['/styles/shared.css', '/styles/about.css'],
-    seo: seoBothLangs(lang, l => (city ? aboutUrl(city.slug, l) : projectAboutUrl(l))),
-    body: `${renderHeader(city, 'about', { current: lang })}
+    seo: seoBothLangs(lang, l => (site ? aboutUrl(site.slug, l) : projectAboutUrl(l))),
+    body: `${renderHeader(site, 'about', { current: lang })}
 <div class="page-body">
   <h1>${t.h1}</h1>
 

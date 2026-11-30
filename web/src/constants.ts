@@ -1,4 +1,4 @@
-import type { City } from './cities'
+import type { Site } from './cities'
 
 // ── Shared visual vocabulary ─────────────────────────────────────────────────
 // One definition for every site. Change a colour here and it changes everywhere;
@@ -104,12 +104,12 @@ export const DOMAIN_VOCABULARY = [
  * not appear — which is what the standalone engines achieved by commenting the
  * line out in each city's copy of this file.
  */
-export function legendFor(city: City): Record<string, string> {
+export function legendFor(site: Site): Record<string, string> {
   const allowed = new Set([
-    city.taxonomy.areaType,
-    city.taxonomy.subareaType,
+    site.taxonomy.areaType,
+    site.taxonomy.subareaType,
     'sights',
-    ...city.domains,
+    ...site.domains,
   ])
   return Object.fromEntries(
     Object.entries(LEGEND_TYPES).filter(([type]) => allowed.has(type)),
@@ -123,10 +123,10 @@ export function legendFor(city: City): Record<string, string> {
  * that the site declares; everything else, and a place without one, takes the
  * colour of its type.
  */
-export function markerColorFor(city: City, page: { type: string; domain?: string }): string {
+export function markerColorFor(site: Site, page: { type: string; domain?: string }): string {
   if (page.type === 'place' && page.domain) {
     for (const d of page.domain.split(',').map(s => s.trim())) {
-      if (DOMAIN_COLOR[d] && city.domains.includes(d)) return DOMAIN_COLOR[d]
+      if (DOMAIN_COLOR[d] && site.domains.includes(d)) return DOMAIN_COLOR[d]
     }
   }
   return MARKER_COLOR[page.type] ?? '#666'
@@ -172,8 +172,8 @@ export const UI_STRINGS = {
     searchPlaceholder:   'Поиск по названию, тегу, району…',
     // Мультигородская обвязка — этого не было в одногородних движках.
     about:               'О проекте',
-    allCities:           'Все проекты',
-    chooseCity:          'Выберите проект',
+    allSites:           'Все проекты',
+    chooseSite:          'Выберите проект',
     groupCities:         'Города',
     groupRural:          'Сельская местность',
     pickerMapHint:       'Наведите на карточку — увидите, где это.',
@@ -252,8 +252,8 @@ export const UI_STRINGS = {
     nearbyHint:          'Distances are as the crow flies.',
     searchPlaceholder:   'Search by name, tag, district…',
     about:               'About',
-    allCities:           'All projects',
-    chooseCity:          'Choose a project',
+    allSites:           'All projects',
+    chooseSite:          'Choose a project',
     groupCities:         'Cities',
     groupRural:          'Countryside',
     pickerMapHint:       'Hover a card to see where it is.',

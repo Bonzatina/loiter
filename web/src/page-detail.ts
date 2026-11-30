@@ -1,5 +1,5 @@
 import { areaKey, type WikiPage } from './wiki'
-import type { City } from './cities'
+import type { Site } from './cities'
 import type { Lang } from './lang'
 import { renderHeader, renderHtmlDocument, type LangConfig } from './shared'
 import { homeUrl, mapHighlightUrl, wikiUrl } from './routes'
@@ -32,7 +32,7 @@ function errorText(n: NoteStrings, code?: NoteErrorCode): string {
 }
 
 function renderNoteForm(
-  city: City,
+  site: Site,
   page: WikiPage,
   displayTitle: string,
   nav: Lang,
@@ -63,7 +63,7 @@ function renderNoteForm(
     <details class="note-box"${isErr ? ' open' : ''}>
       <summary>${ui.button}</summary>
       <form class="note-form" method="post" action="/note">
-        <input type="hidden" name="city" value="${esc(city.slug)}">
+        <input type="hidden" name="city" value="${esc(site.slug)}">
         <input type="hidden" name="slug" value="${esc(page.slug)}">
         <input type="hidden" name="lang" value="${nav}">
         <input type="hidden" name="ts" value="${ts}">
@@ -101,25 +101,25 @@ function renderNoteForm(
 const pageTitle = (p: WikiPage, lang: Lang): string => (lang === 'en' && p.enTitle) || p.title
 
 /** The overview page of the area `page` is filed under, if this site has one. */
-function areaPageOf(city: City, page: WikiPage, pages: WikiPage[]): WikiPage | undefined {
-  if (!page.area || page.type === city.taxonomy.areaType) return undefined
+function areaPageOf(site: Site, page: WikiPage, pages: WikiPage[]): WikiPage | undefined {
+  if (!page.area || page.type === site.taxonomy.areaType) return undefined
   const key = areaKey(page.area)
   // An overview page names its area in its own `area` field when its filename
   // differs from the folder; otherwise the slug is the name — as in the loader.
-  return pages.find(p => p.type === city.taxonomy.areaType && areaKey(p.area ?? p.slug) === key)
+  return pages.find(p => p.type === site.taxonomy.areaType && areaKey(p.area ?? p.slug) === key)
 }
 
 /** The page of the sub-area `page` is filed under, if this site has one. */
-function subareaPageOf(city: City, page: WikiPage, pages: WikiPage[]): WikiPage | undefined {
+function subareaPageOf(site: Site, page: WikiPage, pages: WikiPage[]): WikiPage | undefined {
   if (!page.subarea) return undefined
   const key = areaKey(page.subarea)
   return pages.find(p =>
-    p.type === city.taxonomy.subareaType && p.slug !== page.slug && areaKey(p.slug) === key)
+    p.type === site.taxonomy.subareaType && p.slug !== page.slug && areaKey(p.slug) === key)
 }
 
-function placeBadge(city: City, value: string, target: WikiPage | undefined, lang: Lang): string {
+function placeBadge(site: Site, value: string, target: WikiPage | undefined, lang: Lang): string {
   if (!target) return `<span class="badge">${esc(value)}</span>`
-  return `<a class="badge badge-link" href="${wikiUrl(city.slug, target.slug, lang)}">${esc(pageTitle(target, lang))}</a>`
+  return `<a class="badge badge-link" href="${wikiUrl(site.slug, target.slug, lang)}">${esc(pageTitle(target, lang))}</a>`
 }
 
 // ── Рядом ────────────────────────────────────────────────────────────────────
@@ -127,18 +127,18 @@ function placeBadge(city: City, value: string, target: WikiPage | undefined, lan
 // distance. Rendered on the server from the page list already in memory, so it
 // costs no request and works without JavaScript. See nearby.ts for the rules.
 
-function renderNearby(city: City, page: WikiPage, pages: WikiPage[], lang: Lang): string {
+function renderNearby(site: Site, page: WikiPage, pages: WikiPage[], lang: Lang): string {
   // Shown on the pages of things that stand at one spot: a place, a quarter or a
   // settlement, a railway, a ferry. A district or a region may carry coordinates
   // for its marker, but "near the district" names nothing a reader could walk from.
-  const { subareaType, routeTypes, nearbyTypes } = city.taxonomy
+  const { subareaType, routeTypes, nearbyTypes } = site.taxonomy
   if (!['place', subareaType, ...routeTypes].includes(page.type)) return ''
   const around = nearest(page, pages, nearbyTypes)
   if (!around.length) return ''
   const ui = UI_STRINGS[lang]
   const items = around.map(({ page: p, km }) =>
-    `<li><span class="nearby-dot" style="background:${markerColorFor(city, p)}"></span>` +
-    `<a href="${wikiUrl(city.slug, p.slug, lang)}">${esc(pageTitle(p, lang))}</a>` +
+    `<li><span class="nearby-dot" style="background:${markerColorFor(site, p)}"></span>` +
+    `<a href="${wikiUrl(site.slug, p.slug, lang)}">${esc(pageTitle(p, lang))}</a>` +
     `<span class="nearby-dist">${formatDistance(km, lang)}</span></li>`,
   ).join('\n        ')
   return `<section class="nearby">
@@ -155,7 +155,7 @@ function renderNearby(city: City, page: WikiPage, pages: WikiPage[], lang: Lang)
 // the foot of the page body, next to hours and ticket prices — one place, same
 // as in the subprojects.
 export function renderDetailPage(
-  city: City,
+  site: Site,
   page: WikiPage,
   bodyHtml: string,
   langConfig: LangConfig,
@@ -173,21 +173,21 @@ export function renderDetailPage(
 
   const meta = [
     `<span class="badge">${page.type}</span>`,
-    page.area    ? placeBadge(city, page.area, areaPageOf(city, page, sitePages), nav)       : '',
-    page.subarea ? placeBadge(city, page.subarea, subareaPageOf(city, page, sitePages), nav) : '',
+    page.area    ? placeBadge(site, page.area, areaPageOf(site, page, sitePages), nav)       : '',
+    page.subarea ? placeBadge(site, page.subarea, subareaPageOf(site, page, sitePages), nav) : '',
     page.domain   ? `<span class="badge">${page.domain}</span>`   : '',
     page.coords   ? `<span class="badge">${page.coords[0]}, ${page.coords[1]}</span>` : '',
   ].filter(Boolean).join('')
 
-  const backHref = homeUrl(city.slug, nav)
-  const mapHref  = page.coords ? mapHighlightUrl(city.slug, page.slug, nav) : undefined
+  const backHref = homeUrl(site.slug, nav)
+  const mapHref  = page.coords ? mapHighlightUrl(site.slug, page.slug, nav) : undefined
 
   return renderHtmlDocument({
     lang:   langConfig.current,
-    title:  `${displayTitle} — ${city.brand}`,
+    title:  `${displayTitle} — ${site.brand}`,
     styles: ['/styles/shared.css', '/styles/detail.css'],
     seo,
-    body: `${renderHeader(city, undefined, langConfig)}
+    body: `${renderHeader(site, undefined, langConfig)}
   <div class="page-body">
     <div class="page-nav">
       <a class="back" href="${backHref}">${ui.backToMap}</a>
@@ -196,8 +196,8 @@ export function renderDetailPage(
     <h1>${displayTitle}</h1>
     <div class="meta">${meta}</div>
     <div class="body">${bodyHtml}</div>
-    ${renderNearby(city, page, sitePages, nav)}
-    ${renderNoteForm(city, page, displayTitle, nav, noteState)}
+    ${renderNearby(site, page, sitePages, nav)}
+    ${renderNoteForm(site, page, displayTitle, nav, noteState)}
   </div>`,
   })
 }

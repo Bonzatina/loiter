@@ -4,7 +4,7 @@ import { distanceKm, nearest, formatDistance } from '../src/nearby'
 import type { WikiPage } from '../src/wiki'
 
 const page = (slug: string, coords: [number, number] | undefined, type = 'place'): WikiPage => ({
-  city: 'x', slug, filePath: `/${slug}.md`, title: slug, hasEn: false, type, coords,
+  site: 'x', slug, filePath: `/${slug}.md`, title: slug, hasEn: false, type, coords,
 })
 
 // Around the Brandenburg Gate; one degree of latitude is 111.2 km.

@@ -195,8 +195,8 @@ constant may appear. Everything the old per-city engines hard-coded becomes a fi
 | `cardImage` | `brandenburger-tor.jpg` | — (new: the picker card) |
 | `about` | RU/EN topic list + ordered source list | the whole per-city `page-about.ts` |
 
-Both content paths are **derived** from `dir` by `contentRoot(city)` and
-`assetsRoot(city)`, because the family layout (`{dir}/wiki`, `{dir}/web/assets`) is a
+Both content paths are **derived** from `dir` by `contentRoot(site)` and
+`assetsRoot(site)`, because the family layout (`{dir}/wiki`, `{dir}/web/assets`) is a
 fixed convention — deriving them makes a wrong path impossible to write.
 
 Notes on two of the fields:
@@ -212,7 +212,7 @@ Notes on two of the fields:
   live one file per city under `src/about/{slug}.ts` and are referenced from the registry
   — still city data, just too long to keep the registry table readable.
 
-  **Sources are per city and only per city.** `renderAboutPage(city | undefined, lang)`
+  **Sources are per city and only per city.** `renderAboutPage(site | undefined, lang)`
   renders the shared prose either way; the source list appears only when a city is given.
   The project-level `/about` shows a city list in its place, because there is no city
   context from which to choose sources. The shared prose is therefore rendered on every
@@ -222,10 +222,14 @@ Notes on two of the fields:
 Adding a site = one registry entry + one `src/about/` file + the submodule. No other code
 change, as long as it speaks a taxonomy that already exists.
 
-**The type is still called `City`** although the registry now holds the rural wiki too.
-That is historical; `kind` is what to branch on. Renaming `City` → `Site` throughout is a
-worthwhile follow-up, deliberately not done in the same change that added a second
-taxonomy to a live deployment.
+**A registry entry is a `Site`**, the list is `SITES`, and the lookup `getSite()`; until
+2026-11-30 they were `City`, `CITIES` and `getCity()`, from the time the registry held only
+cities. `kind` is what to branch on where a city and a rural site differ. "City" survives
+on purpose in a few places, listed at the top of `cities.ts`: the file names `cities.ts`,
+`page-cities.ts`, `scripts/cities.js` and `citiesUrl` (the picker's own files and
+addresses); `kind: 'city'` and `CITY_TAXONOMY`, where it does mean a city; and the `city`
+field of the note form and of the picker's sessionStorage hand-off, which pages already
+open in a reader's browser still send.
 
 **Slug ≠ directory.** `slug` is user-facing and `dir` is historical, so they are allowed
 to differ: Wrocław is served at `/wroclaw` while its subproject folder and repository
@@ -419,8 +423,8 @@ These are the properties that keep the site one system rather than five:
 
 - **No city literal outside `cities.ts`.** No city name, coordinate, timezone, port or
   `STATE_KEY` anywhere in `src/`, `scripts/` or `styles/`. `map.js` receives everything
-  through `window.DATA` — including `DATA.city.center`, `DATA.city.zoom`,
-  `DATA.city.stateKey`. If a change needs a new literal, it needs a new registry field.
+  through `window.DATA` — including `DATA.site.center`, `DATA.site.zoom`,
+  `DATA.site.stateKey`. If a change needs a new literal, it needs a new registry field.
 - **One CSS set.** `styles/` is shared verbatim; there is no per-city stylesheet and no
   per-city override block. Image display size stays capped globally in `detail.css`.
 - **One marker vocabulary, shared across taxonomies.** `MARKER_COLOR`, `DOMAIN_COLOR` and
@@ -446,7 +450,7 @@ These are the properties that keep the site one system rather than five:
   matching the subprojects. Counted nouns go through `plural()` (`src/plural.ts`) — the
   Russian rule is not `n === 1`: 121 takes the singular, 23 the paucal, and 11–14 the
   genitive plural whatever their last digit.
-- **One header.** `renderHeader(city | undefined, …)` renders every page's header,
+- **One header.** `renderHeader(site | undefined, …)` renders every page's header,
   picker included: wordmark → `/`, the city dropdown listing all cities with the current
   one marked, the about link, the language toggle. Only the link targets differ by
   context; there is no second header implementation. The dropdown keeps the current city

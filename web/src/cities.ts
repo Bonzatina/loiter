@@ -18,13 +18,17 @@ import { NO_ROUTES, RURAL_ROUTES, type RouteLine } from './map-routes'
 // as data; the engine itself never learns a site's name. Adding one is a single
 // entry below plus the submodule — no other code change.
 //
-// "City" in the type and collection names is historical: the registry now also
-// holds the rural wiki, which is a set of regions rather than a city. The `kind`
-// field is what code should branch on when the difference matters (it matters in
-// two places: how the picker groups its cards, and how the switcher groups its
-// list). Renaming City → Site throughout is a worthwhile follow-up, kept separate
-// from this change so that a live deployment is not refactored and extended in
-// the same commit.
+// A registry entry is a `Site`: a city, or one landscape of the rural wiki. The
+// `kind` field is what code should branch on when the difference matters (it
+// matters in two places: how the picker groups its cards, and how the switcher
+// groups its list). Until 2026-11-30 the type was `City` and the list `CITIES`,
+// from the time the registry held only cities.
+//
+// What still says "city" on purpose: this file's name and `page-cities.ts`,
+// `citiesUrl` and the `cities` CSS (the picker's addresses and files, not worth a
+// broken link); `kind: 'city'` and `CITY_TAXONOMY`, where it does mean a city; the
+// `city` field of the note form and of the picker's sessionStorage hand-off, which
+// pages already open in a browser still send; and `scripts/cities.js`.
 //
 // The bulky about-page prose and source lists sit in ./about/{slug}.ts, one file
 // per site, and are referenced from the `about` field: they are site data too,
@@ -37,7 +41,7 @@ export const FAMILY_ROOT = path.resolve(__dirname, '../..')
 
 export type { Lang, Localized }
 
-export interface City {
+export interface Site {
   /** URL segment: /{slug}, /en/{slug}, /{slug}/assets/… */
   slug: string
   /** Subproject directory name under FAMILY_ROOT. */
@@ -68,7 +72,7 @@ export interface City {
   routes: RouteLine[]
   /** Brand shown in the header, <title> and note-mail subject. */
   brand: string
-  /** City name for the switcher and the picker cards. */
+  /** The site's name for the switcher and the picker cards. */
   name: Localized
   /** Initial map view. */
   center: [number, number]
@@ -95,7 +99,7 @@ export interface City {
 }
 
 /** Registry order = display order in the picker and the switcher. */
-export const CITIES: City[] = [
+export const SITES: Site[] = [
   {
     slug: 'berlin',
     dir: 'wiki_berlin',
@@ -442,8 +446,8 @@ export const CITIES: City[] = [
 // rather than repeated per city: a wrong path is then impossible to write.
 
 /** Where this city's markdown lives — read-only from here. */
-export const contentRoot = (city: City): string =>
-  path.join(FAMILY_ROOT, city.dir, 'wiki')
+export const contentRoot = (site: Site): string =>
+  path.join(FAMILY_ROOT, site.dir, 'wiki')
 
 /**
  * The subproject whose standalone engine (`{dir}/web`) every other one is held to
@@ -454,17 +458,17 @@ export const contentRoot = (city: City): string =>
 export const ENGINE_REFERENCE_DIR = 'wiki_viena'
 
 /** Where this city's images live — served at /{slug}/assets. */
-export const assetsRoot = (city: City): string =>
-  path.join(FAMILY_ROOT, city.dir, 'web', 'assets')
+export const assetsRoot = (site: Site): string =>
+  path.join(FAMILY_ROOT, site.dir, 'web', 'assets')
 
 // ── Lookup ───────────────────────────────────────────────────────────────────
 
-const BY_SLUG = new Map(CITIES.map(c => [c.slug, c]))
+const BY_SLUG = new Map(SITES.map(c => [c.slug, c]))
 
-export const getCity = (slug: string): City | undefined =>
+export const getSite = (slug: string): Site | undefined =>
   BY_SLUG.get(slug.toLowerCase())
 
-export const isCitySlug = (slug: string): boolean => BY_SLUG.has(slug.toLowerCase())
+export const isSiteSlug = (slug: string): boolean => BY_SLUG.has(slug.toLowerCase())
 
 /**
  * Top-level URL segments the router owns. A city slug must never collide with
@@ -472,14 +476,14 @@ export const isCitySlug = (slug: string): boolean => BY_SLUG.has(slug.toLowerCas
  */
 export const RESERVED_SEGMENTS = ['en', 'about', 'assets', 'styles', 'scripts', 'note', 'cities', 'debug']
 
-for (const city of CITIES) {
-  if (RESERVED_SEGMENTS.includes(city.slug)) {
-    throw new Error(`City slug "${city.slug}" collides with a reserved route segment`)
+for (const site of SITES) {
+  if (RESERVED_SEGMENTS.includes(site.slug)) {
+    throw new Error(`Site slug "${site.slug}" collides with a reserved route segment`)
   }
-  if (!/^[a-z][a-z0-9-]*$/.test(city.slug)) {
-    throw new Error(`City slug "${city.slug}" must be lowercase ASCII, digits and hyphens`)
+  if (!/^[a-z][a-z0-9-]*$/.test(site.slug)) {
+    throw new Error(`Site slug "${site.slug}" must be lowercase ASCII, digits and hyphens`)
   }
 }
-if (BY_SLUG.size !== CITIES.length) {
-  throw new Error('Duplicate city slug in the registry')
+if (BY_SLUG.size !== SITES.length) {
+  throw new Error('Duplicate site slug in the registry')
 }

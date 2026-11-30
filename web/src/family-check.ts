@@ -1,7 +1,7 @@
 import fsSync from 'fs'
 import path from 'path'
 import matter from 'gray-matter'
-import { CITIES, FAMILY_ROOT, ENGINE_REFERENCE_DIR, type City } from './cities'
+import { SITES, FAMILY_ROOT, ENGINE_REFERENCE_DIR, type Site } from './cities'
 import { MARKER_COLOR, DOMAIN_COLOR, LEGEND_TYPES, DOMAIN_VOCABULARY } from './constants'
 import { loadWikiPages, type WikiPage } from './wiki'
 
@@ -33,14 +33,14 @@ const SAMPLE = 5
 
 interface Subproject {
   dir: string
-  sites: City[]
-  kind: City['kind']
+  sites: Site[]
+  kind: Site['kind']
   web: string
   wiki: string
 }
 
-const SUBPROJECTS: Subproject[] = [...new Set(CITIES.map(c => c.dir))].map(dir => {
-  const sites = CITIES.filter(c => c.dir === dir)
+const SUBPROJECTS: Subproject[] = [...new Set(SITES.map(c => c.dir))].map(dir => {
+  const sites = SITES.filter(c => c.dir === dir)
   return {
     dir,
     sites,

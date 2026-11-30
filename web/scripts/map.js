@@ -1,6 +1,6 @@
-// Everything site-specific arrives in `city` and `taxonomy` — the client holds no
+// Everything site-specific arrives in `site` and `taxonomy` — the client holds no
 // constant of its own, so this file is identical for every site and every geography.
-const { pages: allPages, routes, colors, domainColors, legendTypes, legendColors, lang, ui, city, taxonomy, fame } = window.DATA
+const { pages: allPages, routes, colors, domainColors, legendTypes, legendColors, lang, ui, site, taxonomy, fame } = window.DATA
 
 function norm(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') }
 const key = s => (s == null ? '' : norm(String(s)))
@@ -35,9 +35,9 @@ const mappable = allPages.filter(p => p.coords)
 /** Page by slug — route lines name their page this way, on every redraw. */
 const pageBySlug = new Map(allPages.map(p => [p.slug, p]))
 // Page URLs are namespaced by city: /{city}/{slug}, /en/{city}/{slug}.
-const cityBase = `${lang === 'en' ? '/en' : ''}/${city.slug}`
-const wikiBase = cityBase          // prefix for a page link
-const mapBase  = cityBase          // this city's map page
+const siteBase = `${lang === 'en' ? '/en' : ''}/${site.slug}`
+const wikiBase = siteBase          // prefix for a page link
+const mapBase  = siteBase          // this city's map page
 function pageTitle(p) { return (lang === 'en' && p.enTitle) ? p.enTitle : p.title }
 
 let searchQuery = ''
@@ -52,7 +52,7 @@ function matchesQuery(p, q) {
   return false
 }
 
-const map = L.map('map', { boxZoom: false }).setView(city.center, city.zoom)
+const map = L.map('map', { boxZoom: false }).setView(site.center, site.zoom)
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 }).addTo(map)
@@ -642,7 +642,7 @@ if (fameInput && fame) {
 // ── State persistence (survives Back navigation) ──────────────────────────
 
 // Per city, so switching cities never restores the other one's viewport.
-const STATE_KEY = city.stateKey
+const STATE_KEY = site.stateKey
 
 function saveState() {
   const c = map.getCenter()
@@ -746,7 +746,7 @@ function consumeLocateHandoff() {
   let h
   try { h = JSON.parse(sessionStorage.getItem(HANDOFF_KEY) || '') } catch { return null }
   sessionStorage.removeItem(HANDOFF_KEY)
-  if (!h || h.city !== city.slug) return null
+  if (!h || h.city !== site.slug) return null
   if (!Number.isFinite(h.lat) || !Number.isFinite(h.lng)) return null
   if (!Number.isFinite(h.ts) || Date.now() - h.ts > HANDOFF_MAX_AGE_MS) return null
   return h
@@ -761,7 +761,7 @@ const highlightSlug = new URLSearchParams(location.search).get('highlight')
 if (handoff) {
   // Beats both the restored viewport and the city's default centre: the reader
   // asked to be shown where they are.
-  map.setView([handoff.lat, handoff.lng], Math.max(city.zoom, 14), { animate: false })
+  map.setView([handoff.lat, handoff.lng], Math.max(site.zoom, 14), { animate: false })
   locateState = 'located'   // pre-set so setUserPosition skips its flyTo
   setUserPosition(handoff.lat, handoff.lng, handoff.accuracy)
   // A box selection restored from an earlier visit would hide exactly what is

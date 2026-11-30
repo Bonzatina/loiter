@@ -1,6 +1,6 @@
 import crypto from 'crypto'
 import type { WikiPage } from './wiki'
-import type { City } from './cities'
+import type { Site } from './cities'
 import type { Lang } from './lang'
 import { PROJECT_EMAIL } from './constants'
 import { wikiUrl } from './routes'
@@ -136,7 +136,7 @@ export function validateNote(body: Record<string, unknown>, ip: string): NoteChe
 // ── Mail ─────────────────────────────────────────────────────────────────────
 
 export interface NotePayload {
-  city: City
+  site: Site
   page: WikiPage
   displayTitle: string
   lang: Lang
@@ -146,21 +146,21 @@ export interface NotePayload {
 }
 
 function formatBody(p: NotePayload): string {
-  const { city, page, values } = p
-  const url = `${SITE_URL}${wikiUrl(city.slug, page.slug, p.lang)}`
+  const { site, page, values } = p
+  const url = `${SITE_URL}${wikiUrl(site.slug, page.slug, p.lang)}`
   const sentAt = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: city.timezone, dateStyle: 'short', timeStyle: 'short',
+    timeZone: site.timezone, dateStyle: 'short', timeStyle: 'short',
   }).format(new Date())
   const rows: [string, string][] = [
-    ['Город',            city.name.ru],
+    ['Город',            site.name.ru],
     ['Страница',         p.displayTitle],
     ['Слаг',             page.slug],
     ['URL',              url],
     ['Тип / домен',      `${page.type}${page.domain ? ` · ${page.domain}` : ''}`],
-    [city.districtLabel, `${page.area ?? '—'}${page.subarea ? ` · ${page.subarea}` : ''}`],
+    [site.districtLabel, `${page.area ?? '—'}${page.subarea ? ` · ${page.subarea}` : ''}`],
     ['Координаты',       page.coords ? `${page.coords[0]}, ${page.coords[1]}` : '—'],
     ['Дата визита',      values.visited || '—'],
-    ['Отправлено',       `${sentAt} (${city.timezone})`],
+    ['Отправлено',       `${sentAt} (${site.timezone})`],
     ['Язык формы',       p.lang],
     ['Автор',            [values.name || 'без имени', values.email || 'без адреса'].join(' · ')],
     ['IP / UA',          `${p.ip} · ${p.userAgent.slice(0, 200)}`],
@@ -172,7 +172,7 @@ function formatBody(p: NotePayload): string {
 
 /** Sends the note. Throws when the mail API answers with anything but 2xx. */
 export async function sendNote(p: NotePayload): Promise<void> {
-  const prefix = SUBJECT_PREFIX_OVERRIDE || p.city.brand
+  const prefix = SUBJECT_PREFIX_OVERRIDE || p.site.brand
   const subject = `[${prefix}] Заметка · ${p.page.slug}`
   const payload: Record<string, unknown> = {
     from: FROM,

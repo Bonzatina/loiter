@@ -2,7 +2,7 @@ import express from 'express'
 import compression from 'compression'
 import fs from 'fs/promises'
 import matter from 'gray-matter'
-import { CITIES, getCity, assetsRoot, type City } from './cities'
+import { SITES, getSite, assetsRoot, type Site } from './cities'
 import type { Lang } from './lang'
 import { loadWikiPages, findPage, type WikiPage } from './wiki'
 import { renderPage, renderDetailPage, renderAboutPage, renderCitiesPage } from './templates'
@@ -39,8 +39,8 @@ app.use('/assets',  express.static(OWN_ASSETS, { maxAge: IMAGE_MAX_AGE }))
 
 // Each city's images are served from its own subproject, under that city's URL
 // namespace. Nothing is copied: the aggregator reads the subprojects in place.
-for (const city of CITIES) {
-  app.use(assetsPrefix(city.slug), express.static(assetsRoot(city), { maxAge: IMAGE_MAX_AGE }))
+for (const site of SITES) {
+  app.use(assetsPrefix(site.slug), express.static(assetsRoot(site), { maxAge: IMAGE_MAX_AGE }))
 }
 
 // ── Wikilink targets ─────────────────────────────────────────────────────────
@@ -48,7 +48,7 @@ for (const city of CITIES) {
 // link should lead, because that depends on the registry.
 
 /**
- * Which site's namespace a wikilink target belongs to, seen from `city`: the city
+ * Which site's namespace a wikilink target belongs to, seen from `site`: the site
  * itself when it serves the slug (or nobody does), else the first sibling site out
  * of the same subproject that does. For a city that is always the city itself. The
  * rural wiki is split over several sites, and its pages link across them — a concept
@@ -56,11 +56,11 @@ for (const city of CITIES) {
  * does not serve goes to the sibling site that does, instead of to a 404 here.
  * Built from the cached page lists, so it costs nothing once the sites are warm.
  */
-async function linkResolver(city: City, nav: Lang): Promise<(slug: string) => string> {
-  const own = wikiPrefix(city.slug, nav)
-  const siblings = CITIES.filter(c => c.dir === city.dir && c.slug !== city.slug)
+async function linkResolver(site: Site, nav: Lang): Promise<(slug: string) => string> {
+  const own = wikiPrefix(site.slug, nav)
+  const siblings = SITES.filter(c => c.dir === site.dir && c.slug !== site.slug)
   if (!siblings.length) return () => own
-  const served = new Set((await loadWikiPages(city)).map(p => p.slug.toLowerCase()))
+  const served = new Set((await loadWikiPages(site)).map(p => p.slug.toLowerCase()))
   const elsewhere = new Map<string, string>()
   for (const sib of siblings) {
     for (const p of await loadWikiPages(sib)) {
@@ -74,13 +74,13 @@ async function linkResolver(city: City, nav: Lang): Promise<(slug: string) => st
 // ── Page rendering ───────────────────────────────────────────────────────────
 
 async function serveWikiPage(
-  city: City,
+  site: Site,
   slug: string,
   nav: Lang,
   res: express.Response,
   noteState?: NoteState,
 ): Promise<void> {
-  const page = await findPage(city, slug)
+  const page = await findPage(site, slug)
   if (!page) { res.status(404).send(`Page not found: ${esc(slug)}`); return }
 
   const { hasEn } = page
@@ -91,11 +91,11 @@ async function serveWikiPage(
 
   const raw = await fs.readFile(filePath, 'utf-8')
   const { content, data } = matter(raw)
-  const bodyHtml = renderBody(content, await linkResolver(city, nav), assetsPrefix(city.slug))
+  const bodyHtml = renderBody(content, await linkResolver(site, nav), assetsPrefix(site.slug))
   const displayTitle = (data.title as string) || page.title
 
   const seo = seoForPage({
-    owner: (await canonicalSite(city, page.slug)).slug,
+    owner: (await canonicalSite(site, page.slug)).slug,
     slug: page.slug,
     shown: effectiveLang,
     hasEn,
@@ -103,23 +103,23 @@ async function serveWikiPage(
   })
 
   res.send(renderDetailPage(
-    city,
+    site,
     page,
     bodyHtml,
     { current: effectiveLang, nav, slug, hasEn },
     displayTitle,
-    { noteState, seo, sitePages: await loadWikiPages(city) },
+    { noteState, seo, sitePages: await loadWikiPages(site) },
   ))
 }
 
-async function serveCityMap(city: City, lang: Lang, res: express.Response): Promise<void> {
-  const pages: WikiPage[] = await loadWikiPages(city)
-  res.send(renderPage(city, pages, lang))
+async function serveSiteMap(site: Site, lang: Lang, res: express.Response): Promise<void> {
+  const pages: WikiPage[] = await loadWikiPages(site)
+  res.send(renderPage(site, pages, lang))
 }
 
-async function serveCityPicker(lang: Lang, res: express.Response): Promise<void> {
+async function serveSitePicker(lang: Lang, res: express.Response): Promise<void> {
   const cards = await Promise.all(
-    CITIES.map(async city => ({ city, pages: (await loadWikiPages(city)).length })),
+    SITES.map(async site => ({ site, pages: (await loadWikiPages(site)).length })),
   )
   res.send(renderCitiesPage(cards, lang))
 }
@@ -149,21 +149,21 @@ app.post('/note', express.urlencoded({ extended: false, limit: '32kb' }), safe(a
   const body = (req.body ?? {}) as Record<string, unknown>
   const nav: Lang = body.lang === 'en' ? 'en' : 'ru'
 
-  const city = getCity(String(body.city ?? ''))
-  if (!city) { res.status(400).send('Bad request'); return }
+  const site = getSite(String(body.city ?? ''))
+  if (!site) { res.status(400).send('Bad request'); return }
 
-  const page = await findPage(city, String(body.slug ?? ''))
+  const page = await findPage(site, String(body.slug ?? ''))
   if (!page || page.type !== 'place') { res.status(400).send('Bad request'); return }
 
   const check = validateNote(body, req.ip ?? 'unknown')
   if (!check.ok) {
-    await serveWikiPage(city, page.slug, nav, res, { status: 'err', code: check.code, values: check.values })
+    await serveWikiPage(site, page.slug, nav, res, { status: 'err', code: check.code, values: check.values })
     return
   }
 
   try {
     await sendNote({
-      city,
+      site,
       page,
       displayTitle: page.title,
       lang: nav,
@@ -171,10 +171,10 @@ app.post('/note', express.urlencoded({ extended: false, limit: '32kb' }), safe(a
       ip: req.ip ?? 'unknown',
       userAgent: String(req.get('user-agent') ?? ''),
     })
-    res.redirect(303, `${wikiUrl(city.slug, page.slug, nav)}?note=ok`)
+    res.redirect(303, `${wikiUrl(site.slug, page.slug, nav)}?note=ok`)
   } catch (err) {
     console.error('[note] send failed:', err)
-    await serveWikiPage(city, page.slug, nav, res, { status: 'err', code: 'mail', values: check.values })
+    await serveWikiPage(site, page.slug, nav, res, { status: 'err', code: 'mail', values: check.values })
   }
 }))
 
@@ -188,40 +188,40 @@ function noteBanner(req: express.Request): NoteState | undefined {
 // puts its city routes before the catch-alls, and `/en` is declared ahead of the
 // Russian tree so it is never captured as a city slug.
 
-function mountCityRoutes(lang: Lang, base: string): void {
-  // Declared before `/:city` so `about` is never read as a city slug. It cannot be
+function mountSiteRoutes(lang: Lang, base: string): void {
+  // Declared before `/:site` so `about` is never read as a city slug. It cannot be
   // one — `about` is in RESERVED_SEGMENTS — but the order keeps that independent
   // of the registry's guarantees.
   app.get(`${base}/about`, (_req, res) => {
     res.send(renderAboutPage(undefined, lang))
   })
 
-  app.get(`${base}/:city/about`, (req, res, next) => {
-    const city = getCity(req.params.city)
-    if (!city) { next(); return }
-    res.send(renderAboutPage(city, lang))
+  app.get(`${base}/:site/about`, (req, res, next) => {
+    const site = getSite(req.params.site)
+    if (!site) { next(); return }
+    res.send(renderAboutPage(site, lang))
   })
 
-  app.get(`${base}/:city`, safe(async (req, res, next) => {
-    const city = getCity(req.params.city)
-    if (!city) { next(); return }
-    await serveCityMap(city, lang, res)
+  app.get(`${base}/:site`, safe(async (req, res, next) => {
+    const site = getSite(req.params.site)
+    if (!site) { next(); return }
+    await serveSiteMap(site, lang, res)
   }))
 
   // `req.params.slug` arrives already percent-decoded by Express. Decoding it a
   // second time threw on any slug holding a literal `%` — `/berlin/%25` — and,
   // inside an async handler, took the process down with it.
-  app.get(`${base}/:city/:slug`, safe(async (req, res, next) => {
-    const city = getCity(req.params.city)
-    if (!city) { next(); return }
-    await serveWikiPage(city, req.params.slug, lang, res, noteBanner(req))
+  app.get(`${base}/:site/:slug`, safe(async (req, res, next) => {
+    const site = getSite(req.params.site)
+    if (!site) { next(); return }
+    await serveWikiPage(site, req.params.slug, lang, res, noteBanner(req))
   }))
 }
 
 // Development aid, mounted only with DEBUG_SITES=on — see FEATURES.debugSites.
 if (debugSitesEnabled()) {
   app.get('/debug/rural', safe(async (_req, res) => {
-    const rural = CITIES.filter(c => c.kind === 'rural')
+    const rural = SITES.filter(c => c.kind === 'rural')
     const sites = await Promise.all(rural.map(async c => {
       const pages = await loadWikiPages(c)
       const points = pages
@@ -248,11 +248,11 @@ app.get('/sitemap.xml', safe(async (req, res) => {
 }))
 
 // EN first: /en must not be read as a city slug by the Russian tree.
-app.get('/en', safe(async (_req, res) => { await serveCityPicker('en', res) }))
-mountCityRoutes('en', '/en')
+app.get('/en', safe(async (_req, res) => { await serveSitePicker('en', res) }))
+mountSiteRoutes('en', '/en')
 
-app.get('/', safe(async (_req, res) => { await serveCityPicker('ru', res) }))
-mountCityRoutes('ru', '')
+app.get('/', safe(async (_req, res) => { await serveSitePicker('ru', res) }))
+mountSiteRoutes('ru', '')
 
 // Anything left is a real 404 — an unknown city slug lands here via next().
 app.use((req, res) => {
@@ -273,8 +273,8 @@ app.use((err: unknown, req: express.Request, res: express.Response, _next: expre
 
 app.listen(PORT, () => {
   console.log(`Running at http://localhost:${PORT}`)
-  Promise.all(CITIES.map(async city => {
-    const pages = await loadWikiPages(city)
-    return `${city.slug} ${pages.length}`
+  Promise.all(SITES.map(async site => {
+    const pages = await loadWikiPages(site)
+    return `${site.slug} ${pages.length}`
   })).then(counts => console.log(`Wiki cache warm: ${counts.join(', ')}`))
 })

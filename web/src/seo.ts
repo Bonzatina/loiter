@@ -1,4 +1,4 @@
-import { CITIES, type City } from './cities'
+import { SITES, type Site } from './cities'
 import type { Lang } from './lang'
 import { loadWikiPages, areaKey } from './wiki'
 import { esc } from './html'
@@ -86,10 +86,10 @@ export function renderSeoHead(seo: Seo | undefined): string {
 // every city page, every place — is trivially owned by it.
 
 /** Lower-cased slug → owning site, for every page of one subproject. */
-export async function canonicalOwners(dir: string): Promise<Map<string, City>> {
-  const owner = new Map<string, City>()
+export async function canonicalOwners(dir: string): Promise<Map<string, Site>> {
+  const owner = new Map<string, Site>()
   const byArea = new Set<string>()
-  for (const site of CITIES.filter(c => c.dir === dir)) {
+  for (const site of SITES.filter(c => c.dir === dir)) {
     const areas = new Set((site.areas ?? []).map(areaKey))
     for (const p of await loadWikiPages(site)) {
       const k = p.slug.toLowerCase()
@@ -102,9 +102,9 @@ export async function canonicalOwners(dir: string): Promise<Map<string, City>> {
 }
 
 /** The site whose address a page is indexed under. */
-export async function canonicalSite(city: City, slug: string): Promise<City> {
-  if (CITIES.filter(c => c.dir === city.dir).length === 1) return city
-  return (await canonicalOwners(city.dir)).get(slug.toLowerCase()) ?? city
+export async function canonicalSite(site: Site, slug: string): Promise<Site> {
+  if (SITES.filter(c => c.dir === site.dir).length === 1) return site
+  return (await canonicalOwners(site.dir)).get(slug.toLowerCase()) ?? site
 }
 
 // ── robots.txt and sitemap.xml ───────────────────────────────────────────────
@@ -135,16 +135,16 @@ export async function renderSitemap(origin: string): Promise<string> {
   both(citiesUrl)
   both(projectAboutUrl)
 
-  const owners = new Map<string, Map<string, City>>()
-  for (const city of CITIES) {
-    both(lang => homeUrl(city.slug, lang))
-    both(lang => aboutUrl(city.slug, lang))
-    if (!owners.has(city.dir)) owners.set(city.dir, await canonicalOwners(city.dir))
-    const owner = owners.get(city.dir)!
-    for (const p of await loadWikiPages(city)) {
-      if (owner.get(p.slug.toLowerCase())?.slug !== city.slug) continue
-      paths.push(wikiUrl(city.slug, p.slug, 'ru'))
-      if (p.hasEn) paths.push(wikiUrl(city.slug, p.slug, 'en'))
+  const owners = new Map<string, Map<string, Site>>()
+  for (const site of SITES) {
+    both(lang => homeUrl(site.slug, lang))
+    both(lang => aboutUrl(site.slug, lang))
+    if (!owners.has(site.dir)) owners.set(site.dir, await canonicalOwners(site.dir))
+    const owner = owners.get(site.dir)!
+    for (const p of await loadWikiPages(site)) {
+      if (owner.get(p.slug.toLowerCase())?.slug !== site.slug) continue
+      paths.push(wikiUrl(site.slug, p.slug, 'ru'))
+      if (p.hasEn) paths.push(wikiUrl(site.slug, p.slug, 'en'))
     }
   }
 

@@ -1,4 +1,4 @@
-import { CITIES } from './cities'
+import { SITES } from './cities'
 
 // Prints `{subproject dir}<TAB>{card image}` for every site, one per line.
 //
@@ -7,4 +7,4 @@ import { CITIES } from './cities'
 // wants to see that every picker card's image exists. These are the only images it
 // has to download: sixteen files instead of some 200 MB.
 
-for (const city of CITIES) console.log(`${city.dir}\t${city.cardImage}`)
+for (const site of SITES) console.log(`${site.dir}\t${site.cardImage}`)

@@ -1,4 +1,4 @@
-import { CITIES, contentRoot, assetsRoot } from './cities'
+import { SITES, contentRoot, assetsRoot } from './cities'
 import { loadWikiPages, type WikiPage } from './wiki'
 import fsSync from 'fs'
 
@@ -25,15 +25,15 @@ async function main(): Promise<void> {
   let problems = 0
 
   console.log('\n── Roots ' + '─'.repeat(60))
-  for (const city of CITIES) {
-    const content = contentRoot(city)
-    const assets = assetsRoot(city)
+  for (const site of SITES) {
+    const content = contentRoot(site)
+    const assets = assetsRoot(site)
     const cOk = fsSync.existsSync(content)
     const aOk = fsSync.existsSync(assets)
-    const card = fsSync.existsSync(`${assets}/${city.cardImage}`)
+    const card = fsSync.existsSync(`${assets}/${site.cardImage}`)
     if (!cOk || !aOk || !card) problems++
     console.log(
-      `  ${pad(city.slug, 12)} content ${cOk ? 'ok' : 'MISSING'}   ` +
+      `  ${pad(site.slug, 12)} content ${cOk ? 'ok' : 'MISSING'}   ` +
       `assets ${aOk ? 'ok' : 'MISSING'}   card ${card ? 'ok' : 'MISSING'}`,
     )
   }
@@ -42,8 +42,8 @@ async function main(): Promise<void> {
   // folders its sites list in `areas`. A new folder listed nowhere is on no map —
   // silently, because the loader just skips it — so name it here.
   console.log('\n── Areas ' + '─'.repeat(60))
-  for (const dir of [...new Set(CITIES.filter(c => c.areas).map(c => c.dir))]) {
-    const sites = CITIES.filter(c => c.dir === dir)
+  for (const dir of [...new Set(SITES.filter(c => c.areas).map(c => c.dir))]) {
+    const sites = SITES.filter(c => c.dir === dir)
     const root = contentRoot(sites[0])
     const { flatDirs, ignoreDirs } = sites[0].taxonomy
     const listed = new Set(sites.flatMap(c => c.areas ?? []))
@@ -58,9 +58,9 @@ async function main(): Promise<void> {
   }
 
   console.log('\n── Pages ' + '─'.repeat(60))
-  for (const city of CITIES) {
-    const pages = await loadWikiPages(city)
-    loaded.set(city.slug, pages)
+  for (const site of SITES) {
+    const pages = await loadWikiPages(site)
+    loaded.set(site.slug, pages)
 
     const counts = byType(pages)
     const withCoords = pages.filter(p => p.coords).length
@@ -71,7 +71,7 @@ async function main(): Promise<void> {
       .join(', ')
 
     console.log(
-      `  ${pad(city.slug, 12)} ${pad(pages.length + ' pages', 12)}` +
+      `  ${pad(site.slug, 12)} ${pad(pages.length + ' pages', 12)}` +
       `${pad(withCoords + ' mapped', 12)}${pad(withEn + ' en', 9)}${types}`,
     )
 
@@ -100,7 +100,7 @@ async function main(): Promise<void> {
   // cross-region concepts and people appear in all of them by design; that is one
   // page reachable at six URLs, not a name clash, and counting it as one buried the
   // real collisions under fifty-odd false ones.
-  const dirOf = new Map(CITIES.map(c => [c.slug, c.dir]))
+  const dirOf = new Map(SITES.map(c => [c.slug, c.dir]))
   const owners = new Map<string, Set<string>>()
   for (const [slug, pages] of loaded) {
     const dir = dirOf.get(slug)!
@@ -127,7 +127,7 @@ async function main(): Promise<void> {
 
   const total = [...loaded.values()].reduce((n, p) => n + p.length, 0)
   console.log('\n── Total ' + '─'.repeat(60))
-  console.log(`  ${total} pages across ${CITIES.length} sites`)
+  console.log(`  ${total} pages across ${SITES.length} sites`)
   console.log(problems === 0
     ? '  no problems found\n'
     : `  ${problems} problem(s) found\n`)

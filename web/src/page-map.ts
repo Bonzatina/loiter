@@ -1,4 +1,4 @@
-import type { City } from './cities'
+import type { Site } from './cities'
 import type { Lang } from './lang'
 import { toClientPages, type WikiPage } from './wiki'
 import { MARKER_COLOR, DOMAIN_COLOR, UI_STRINGS, FAME_LEVELS, fameSliderEnabled, legendFor } from './constants'
@@ -7,17 +7,17 @@ import { versioned } from './static-files'
 import { homeUrl } from './routes'
 import { seoBothLangs } from './seo'
 
-export function renderPage(city: City, pages: WikiPage[], lang: Lang = 'ru'): string {
+export function renderPage(site: Site, pages: WikiPage[], lang: Lang = 'ru'): string {
   const ui = UI_STRINGS[lang]
   // Only the domains this site has objects for — see legendFor in constants.ts.
-  const legend = legendFor(city)
+  const legend = legendFor(site)
 
   // Marker colours are narrowed to the same domain set as the legend. Otherwise a
   // page carrying a domain the site never declared would be drawn in that domain's
   // colour while being filtered as an ordinary sight — colour and legend saying
   // different things. Nothing hits this today; it is closed by construction.
   const domainColors = Object.fromEntries(
-    Object.entries(DOMAIN_COLOR).filter(([d]) => city.domains.includes(d)),
+    Object.entries(DOMAIN_COLOR).filter(([d]) => site.domains.includes(d)),
   )
 
   // The slider appears only where the ratings exist. Nothing in the registry says
@@ -33,7 +33,7 @@ export function renderPage(city: City, pages: WikiPage[], lang: Lang = 'ru'): st
   // its line from the map it belongs to. Whether a page is typed as transport is a
   // content question; whose route it is, is not.
   const servedSlugs = new Set(pages.map(p => p.slug))
-  const routes = city.routes.filter(r => servedSlugs.has(r.slug))
+  const routes = site.routes.filter(r => servedSlugs.has(r.slug))
 
   const rated = pages.filter(p => p.type === 'place' && p.fame != null).length
   const showFame = fameSliderEnabled() && rated > 0
@@ -41,16 +41,16 @@ export function renderPage(city: City, pages: WikiPage[], lang: Lang = 'ru'): st
 
   return renderHtmlDocument({
     lang,
-    title: city.brand,
+    title: site.brand,
     // `?highlight=…` is the same map with one marker enlarged — not another page.
-    seo: seoBothLangs(lang, l => homeUrl(city.slug, l)),
+    seo: seoBothLangs(lang, l => homeUrl(site.slug, l)),
     styles: [
       'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
       '/styles/shared.css',
       '/styles/map.css',
     ],
     body: `
-${renderHeader(city, undefined, { current: lang })}
+${renderHeader(site, undefined, { current: lang })}
 
 <div class="legend">
   ${Object.entries(legend).map(([type, color]) =>
@@ -86,17 +86,17 @@ ${showFame ? `<div class="fame-bar">
     legendColors: ${JSON.stringify(legend)},
     lang: ${JSON.stringify(lang)},
     ui: ${JSON.stringify(ui)},
-    city: ${JSON.stringify({
-      slug: city.slug,
-      center: city.center,
-      zoom: city.zoom,
-      stateKey: city.stateKey,
+    site: ${JSON.stringify({
+      slug: site.slug,
+      center: site.center,
+      zoom: site.zoom,
+      stateKey: site.stateKey,
     })},
     taxonomy: ${JSON.stringify({
-      areaType: city.taxonomy.areaType,
-      subareaType: city.taxonomy.subareaType,
-      routeTypes: city.taxonomy.routeTypes,
-      labelKeys: city.taxonomy.labelKeys,
+      areaType: site.taxonomy.areaType,
+      subareaType: site.taxonomy.subareaType,
+      routeTypes: site.taxonomy.routeTypes,
+      labelKeys: site.taxonomy.labelKeys,
     })},
     fame: ${showFame ? JSON.stringify({
       levels: FAME_LEVELS,

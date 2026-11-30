@@ -2,7 +2,7 @@ import fs from 'fs/promises'
 import fsSync from 'fs'
 import path from 'path'
 import matter from 'gray-matter'
-import { contentRoot, type City } from './cities'
+import { contentRoot, type Site } from './cities'
 import { FAME_LEVELS } from './constants'
 
 // ── Multi-root content loader ────────────────────────────────────────────────
@@ -19,7 +19,7 @@ import { FAME_LEVELS } from './constants'
 
 export interface WikiPage {
   /** Site slug this page belongs to. Pages are never mixed across sites. */
-  city: string
+  site: string
   /** Filename without the .md extension — the URL segment and wikilink target. */
   slug: string
   /** Absolute path on disk. Server-side only: never sent to the client. */
@@ -63,7 +63,7 @@ function readCoords(raw: unknown, where: string): [number, number] | undefined {
   return [raw[0] as number, raw[1] as number]
 }
 
-async function readDir(city: City, dir: string): Promise<WikiPage[]> {
+async function readDir(site: Site, dir: string): Promise<WikiPage[]> {
   const pages: WikiPage[] = []
   let entries: string[]
   try {
@@ -90,9 +90,9 @@ async function readDir(city: City, dir: string): Promise<WikiPage[]> {
     } catch {}
 
     const slug = entry.replace(/\.md$/, '')
-    const { areaField, subareaField } = city.taxonomy
+    const { areaField, subareaField } = site.taxonomy
     pages.push({
-      city: city.slug,
+      site: site.slug,
       slug,
       filePath,
       title: data.title as string,
@@ -101,7 +101,7 @@ async function readDir(city: City, dir: string): Promise<WikiPage[]> {
       type: (data.type as string) ?? 'unknown',
       area: data[areaField] as string | undefined,
       subarea: data[subareaField] as string | undefined,
-      coords: readCoords(data.coords, `${city.slug}/${slug}`),
+      coords: readCoords(data.coords, `${site.slug}/${slug}`),
       domain: data.domain as string | undefined,
       fame: typeof data.fame === 'number' && data.fame >= 1 && data.fame <= FAME_LEVELS
         ? data.fame
@@ -119,12 +119,12 @@ async function readDir(city: City, dir: string): Promise<WikiPage[]> {
 export const areaKey = (s: string): string =>
   s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
-async function loadCity(city: City): Promise<WikiPage[]> {
-  const root = contentRoot(city)
-  const { flatDirs, ignoreDirs, typeDirs } = city.taxonomy
+async function loadSite(site: Site): Promise<WikiPage[]> {
+  const root = contentRoot(site)
+  const { flatDirs, ignoreDirs, typeDirs } = site.taxonomy
 
   // A site may cover only part of its subproject — see `areas` in the registry.
-  const wanted = city.areas ? new Set(city.areas.map(areaKey)) : null
+  const wanted = site.areas ? new Set(site.areas.map(areaKey)) : null
 
   // Cross-area directories. Their pages are shared by every site out of this
   // subproject, EXCEPT the area overview pages themselves, which belong to whichever
@@ -132,9 +132,9 @@ async function loadCity(city: City): Promise<WikiPage[]> {
   // field when its filename differs from the folder slug; otherwise its slug is the
   // name.
   const flatPages = (await Promise.all(
-    flatDirs.map(d => readDir(city, path.join(root, d))),
+    flatDirs.map(d => readDir(site, path.join(root, d))),
   )).flat().filter(p => {
-    if (!wanted || p.type !== city.taxonomy.areaType) return true
+    if (!wanted || p.type !== site.taxonomy.areaType) return true
     return wanted.has(areaKey(p.area ?? p.slug))
   })
 
@@ -145,7 +145,7 @@ async function loadCity(city: City): Promise<WikiPage[]> {
   } catch {
     // A missing content root means the submodule is not checked out. Serve the
     // site empty rather than taking the whole thing down with it.
-    console.warn(`[wiki] content root missing for "${city.slug}": ${root}`)
+    console.warn(`[wiki] content root missing for "${site.slug}": ${root}`)
     return flatPages
   }
 
@@ -164,7 +164,7 @@ async function loadCity(city: City): Promise<WikiPage[]> {
   }
 
   const areaPages = (await Promise.all(
-    areaDirs.flatMap(ad => typeDirs.map(t => readDir(city, path.join(ad, t)))),
+    areaDirs.flatMap(ad => typeDirs.map(t => readDir(site, path.join(ad, t)))),
   )).flat()
 
   return [...flatPages, ...areaPages]
@@ -183,38 +183,38 @@ const watched = new Set<string>()
  * Drops a city's cache whenever any `.md` under its root changes, so content
  * edited in a subproject shows up on the next request with no restart.
  */
-function watchCity(city: City): void {
-  if (watched.has(city.slug)) return
-  watched.add(city.slug)
-  const root = contentRoot(city)
+function watchSite(site: Site): void {
+  if (watched.has(site.slug)) return
+  watched.add(site.slug)
+  const root = contentRoot(site)
   if (!fsSync.existsSync(root)) return
   try {
     fsSync.watch(root, { recursive: true }, (_event, filename) => {
       if (typeof filename === 'string' && filename.endsWith('.md')) {
-        cache.delete(city.slug)
+        cache.delete(site.slug)
       }
     }).unref()
   } catch (err) {
-    console.warn(`[wiki] cannot watch "${city.slug}": ${String(err)}`)
+    console.warn(`[wiki] cannot watch "${site.slug}": ${String(err)}`)
   }
 }
 
-export async function loadWikiPages(city: City): Promise<WikiPage[]> {
-  const hit = cache.get(city.slug)
+export async function loadWikiPages(site: Site): Promise<WikiPage[]> {
+  const hit = cache.get(site.slug)
   if (hit) return hit
 
-  const pending = inFlight.get(city.slug)
+  const pending = inFlight.get(site.slug)
   if (pending) return pending
 
-  const load = loadCity(city)
+  const load = loadSite(site)
     .then(pages => {
-      cache.set(city.slug, pages)
-      watchCity(city)
+      cache.set(site.slug, pages)
+      watchSite(site)
       return pages
     })
-    .finally(() => inFlight.delete(city.slug))
+    .finally(() => inFlight.delete(site.slug))
 
-  inFlight.set(city.slug, load)
+  inFlight.set(site.slug, load)
   return load
 }
 
@@ -224,15 +224,15 @@ export async function loadWikiPages(city: City): Promise<WikiPage[]> {
  * Case-insensitive page lookup, matching the standalone engines: links written
  * with different capitalisation than the filename still resolve.
  */
-export async function findPage(city: City, slug: string): Promise<WikiPage | undefined> {
-  const pages = await loadWikiPages(city)
+export async function findPage(site: Site, slug: string): Promise<WikiPage | undefined> {
+  const pages = await loadWikiPages(site)
   const wanted = slug.toLowerCase()
   return pages.find(p => p.slug.toLowerCase() === wanted)
 }
 
 /** Page count for the picker card. */
-export async function pageCount(city: City): Promise<number> {
-  return (await loadWikiPages(city)).length
+export async function pageCount(site: Site): Promise<number> {
+  return (await loadWikiPages(site)).length
 }
 
 /** Strips the server-only fields before the page list is handed to the client. */
