@@ -39,7 +39,10 @@ export function plainText(content: string): string {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/<[^>]+>/g, ' ')
     .replace(/^\s*\|?[\s:|-]*\|[\s:|-]*$/gm, ' ')   // table separator rows
-    .replace(/^#{1,6}\s+/gm, '')
+    // A heading keeps its words — they are searchable — and gets a full stop, so
+    // that in a fragment «Герб» the heading does not run into «Герб рассказывает…»
+    // the sentence as «Герб Герб рассказывает».
+    .replace(/^#{1,6}\s+(.*?)\s*$/gm, (_, h: string) => (/[.!?:…]$/.test(h) ? h : `${h}.`))
     .replace(/[*_`|★]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()

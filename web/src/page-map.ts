@@ -3,7 +3,7 @@ import type { Lang } from './lang'
 import { toClientPages, type WikiPage } from './wiki'
 import { MARKER_COLOR, DOMAIN_COLOR, UI_STRINGS, FAME_LEVELS, fameSliderEnabled, legendFor } from './constants'
 import { renderHeader, renderHtmlDocument } from './shared'
-import { versioned } from './static-files'
+import { versioned, LEAFLET_CSS, LEAFLET_JS } from './static-files'
 import { homeUrl } from './routes'
 import { seoBothLangs } from './seo'
 
@@ -45,7 +45,7 @@ export function renderPage(site: Site, pages: WikiPage[], lang: Lang = 'ru'): st
     // `?highlight=…` is the same map with one marker enlarged — not another page.
     seo: seoBothLangs(lang, l => homeUrl(site.slug, l)),
     styles: [
-      'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+      LEAFLET_CSS,
       '/styles/shared.css',
       '/styles/map.css',
     ],
@@ -75,7 +75,7 @@ ${showFame ? `<div class="fame-bar">
 
 <div class="content" id="list-content"></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="${versioned(LEAFLET_JS)}"></script>
 <script>
   window.DATA = {
     pages: ${JSON.stringify(toClientPages(pages))},

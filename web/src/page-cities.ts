@@ -5,7 +5,7 @@ import { UI_STRINGS } from './constants'
 import { plural } from './plural'
 import { homeUrl, assetsPrefix, citiesUrl } from './routes'
 import { seoBothLangs } from './seo'
-import { versioned } from './static-files'
+import { versioned, LEAFLET_CSS, LEAFLET_JS } from './static-files'
 
 /** A city and how much of it is written up — the card needs both. */
 export interface SiteCard {
@@ -92,7 +92,8 @@ export function renderCitiesPage(cards: SiteCard[], lang: Lang = 'ru'): string {
 <script>
   window.DATA = {
     cities: ${JSON.stringify(geoCities)},
-    ui: ${JSON.stringify({ locating: ui.locating, geo: ui.geo })}
+    ui: ${JSON.stringify({ locating: ui.locating, geo: ui.geo })},
+    leaflet: ${JSON.stringify({ css: versioned(LEAFLET_CSS), js: versioned(LEAFLET_JS) })}
   }
 </script>
 <script src="${versioned('/scripts/cities.js')}"></script>`,

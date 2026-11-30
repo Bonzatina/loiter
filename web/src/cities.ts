@@ -474,7 +474,7 @@ export const isSiteSlug = (slug: string): boolean => BY_SLUG.has(slug.toLowerCas
  * Top-level URL segments the router owns. A city slug must never collide with
  * one, or `/{city}` would shadow a real route — checked at startup below.
  */
-export const RESERVED_SEGMENTS = ['en', 'about', 'assets', 'styles', 'scripts', 'note', 'cities', 'debug']
+export const RESERVED_SEGMENTS = ['en', 'about', 'assets', 'styles', 'scripts', 'vendor', 'note', 'cities', 'debug']
 
 for (const site of SITES) {
   if (RESERVED_SEGMENTS.includes(site.slug)) {

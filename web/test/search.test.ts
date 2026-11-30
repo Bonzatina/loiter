@@ -16,7 +16,9 @@ test('plainText: what a reader sees, on one line', () => {
     '|---|---|',
     '| 1926 | открытие |',
   ].join('\n')
-  assert.equal(plainText(md), 'Раздел Построен Вальтером Гропиусом в 1926 году. Год Событие 1926 открытие')
+  assert.equal(plainText(md), 'Раздел. Построен Вальтером Гропиусом в 1926 году. Год Событие 1926 открытие')
+  // A heading that already ends a sentence is left as it is.
+  assert.equal(plainText('## Что это?\n\nТекст.'), 'Что это? Текст.')
 })
 
 test('fold: case, diacritics and ё, one character for one character', () => {

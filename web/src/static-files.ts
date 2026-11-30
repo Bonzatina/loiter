@@ -17,9 +17,23 @@ export const STYLES_ROOT  = path.resolve(__dirname, '../styles')
 export const SCRIPTS_ROOT = path.resolve(__dirname, '../scripts')
 export const OWN_ASSETS   = path.resolve(__dirname, '../assets')
 
+/**
+ * Third-party code kept in the repository and served from here. Only Leaflet:
+ * the map library used to come from unpkg.com, and a page whose every marker and
+ * list row is drawn by a script waiting for that library is an empty page whenever
+ * that host is slow or unreachable — observed as fifteen seconds of blank map. One
+ * origin also spares a phone a second connection. `vendor/leaflet/` is the `dist`
+ * of the published package, unmodified, with its LICENSE beside it; the version is
+ * in the first line of `leaflet.js`.
+ */
+export const VENDOR_ROOT = path.resolve(__dirname, '../vendor')
+export const LEAFLET_CSS = '/vendor/leaflet/leaflet.css'
+export const LEAFLET_JS  = '/vendor/leaflet/leaflet.js'
+
 const MOUNTS: [string, string][] = [
   ['/styles/', STYLES_ROOT],
   ['/scripts/', SCRIPTS_ROOT],
+  ['/vendor/', VENDOR_ROOT],
 ]
 
 /** Fingerprints by file path, recomputed only when the file's mtime moves. */

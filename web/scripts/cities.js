@@ -8,7 +8,7 @@
 // the Referer header and in the analytics hit — a location is not something to
 // leave lying around in exchange for saving one click.
 
-const { cities, ui } = window.DATA
+const { cities, ui, leaflet } = window.DATA
 
 // Beyond this, opening a city map centred on the reader would put them in an
 // empty area and call it their surroundings, so the nearest city is offered as a
@@ -119,17 +119,16 @@ function onError(err) {
 // question it answers there — "what is near me" — is what the Find me button is for.
 
 const WIDE = '(min-width: 980px)'
-const LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet'
 
 function loadLeaflet() {
   return new Promise((resolve, reject) => {
     if (window.L) { resolve(); return }
     const css = document.createElement('link')
     css.rel = 'stylesheet'
-    css.href = `${LEAFLET}.css`
+    css.href = leaflet.css
     document.head.appendChild(css)
     const js = document.createElement('script')
-    js.src = `${LEAFLET}.js`
+    js.src = leaflet.js
     js.onload = () => resolve()
     js.onerror = () => reject(new Error('leaflet failed to load'))
     document.head.appendChild(js)

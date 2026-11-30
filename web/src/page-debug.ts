@@ -10,6 +10,8 @@
  * makes a site sprawl.
  */
 
+import { versioned, LEAFLET_CSS, LEAFLET_JS } from './static-files'
+
 export interface DebugSite {
   slug: string
   name: string
@@ -33,7 +35,7 @@ export function renderRuralDebugPage(sites: DebugSite[]): string {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Debug: rural sites</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="${versioned(LEAFLET_CSS)}"/>
 <style>
   html, body { margin: 0; height: 100%; font: 13px/1.4 system-ui, sans-serif; background: #fff; color: #222; }
   #map { position: absolute; inset: 0 300px 0 0; }
@@ -62,7 +64,7 @@ export function renderRuralDebugPage(sites: DebugSite[]): string {
   </div>
   <div id="sites"></div>
 </div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="${versioned(LEAFLET_JS)}"></script>
 <script>
 const SITES = ${json};
 

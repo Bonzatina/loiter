@@ -40,6 +40,7 @@ Loiter/
 │   ├── test/                   ← `npm test` — node:test through tsx, no extra dependency
 │   ├── scripts/map.js          ← shared Leaflet client; no city constants inside
 │   ├── styles/                 ← shared CSS (shared / map / detail / about / cities)
+│   ├── vendor/leaflet/         ← the map library, kept here and served from here (see below)
 │   └── assets/                 ← aggregator's own images only (logo, city cards)
 ├── tools/                      ← family maintenance scripts, run from this root (see Working Here)
 ├── wiki_berlin/                ← city subproject — git submodule, never edited here
@@ -237,8 +238,8 @@ to differ: Wrocław is served at `/wroclaw` while its subproject folder and repo
 keep the existing `wroclav` spelling.
 
 `cities.ts` asserts its own invariants at import time — slug shape, no duplicates, and no
-collision with `RESERVED_SEGMENTS` (`en`, `about`, `assets`, `styles`, `scripts`, `note`,
-`cities`, `debug`). A bad registry entry fails at startup, not on a request.
+collision with `RESERVED_SEGMENTS` (`en`, `about`, `assets`, `styles`, `scripts`, `vendor`,
+`note`, `cities`, `debug`). A bad registry entry fails at startup, not on a request.
 
 ## URLs
 
@@ -486,6 +487,13 @@ run side by side.
   an overview that lists it; word endings are cut crudely (`stem`), not analysed. The
   indexes are built in the background at startup. `about` and `search` are thereby taken
   out of the page namespace, and `npm run check` fails on a page with either slug.
+- **Leaflet is served from here**, not from a CDN: `web/vendor/leaflet/` is the `dist` of
+  the published package, unmodified, with its LICENSE, mounted at `/vendor` and linked with
+  a content fingerprint like the engine's own files. Every marker and list row on a map
+  page is drawn by a script that waits for the library, so a slow `unpkg.com` was an empty
+  page — once for fifteen seconds. To update: replace the folder with the new `dist`, check
+  the files against the hashes on leafletjs.com, look at a map. The standalone engines
+  still load it from unpkg. The only other host a page talks to is the OSM tile server.
 - **A filtered-out marker is off the map, not transparent.** Legend buttons, the fame
   slider and a search remove the markers they exclude (`setOnMap` in `scripts/map.js`); an
   invisible marker still caught the pointer and opened its popup on a click in empty map.
