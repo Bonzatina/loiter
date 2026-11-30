@@ -15,7 +15,7 @@ import { renderBody, excerpt } from './markdown'
 import { canonicalSite, seoForPage, renderRobots, renderSitemap } from './seo'
 import { searchSite, warmSearch } from './search'
 import { esc } from './html'
-import { STYLES_ROOT, SCRIPTS_ROOT, VENDOR_ROOT, OWN_ASSETS, IMMUTABLE, IMAGE_MAX_AGE } from './static-files'
+import { STYLES_ROOT, SCRIPTS_ROOT, LEAFLET_ROOT, LEAFLET_MOUNT, OWN_ASSETS, IMMUTABLE, IMAGE_MAX_AGE } from './static-files'
 
 const app = express()
 const PORT = process.env.PORT ? Number(process.env.PORT) : 4848
@@ -36,7 +36,7 @@ const fingerprinted: Parameters<typeof express.static>[1] = {
 }
 app.use('/styles',  express.static(STYLES_ROOT, fingerprinted))
 app.use('/scripts', express.static(SCRIPTS_ROOT, fingerprinted))
-app.use('/vendor',  express.static(VENDOR_ROOT, fingerprinted))
+app.use(LEAFLET_MOUNT, express.static(LEAFLET_ROOT, fingerprinted))
 app.use('/assets',  express.static(OWN_ASSETS, { maxAge: IMAGE_MAX_AGE }))
 
 // Each city's images are served from its own subproject, under that city's URL

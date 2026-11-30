@@ -1,0 +1,24 @@
+# Dependabot watches ONE dependency of the engine: Leaflet.
+#
+# The map library is served to readers out of the installed npm package (see
+# web/src/static-files.ts) and is pinned to an exact version, so nothing moves it
+# unless someone does. This is what says a new release exists.
+#
+# A pull request for Leaflet 2 is a NOTICE, not something to merge: 2.x drops the
+# global `L` that web/scripts/map.js and web/scripts/cities.js are written
+# against. Taking it means rewriting both scripts and looking at a map.
+#
+# Everything else in web/package.json is left out on purpose — the server-side
+# packages are updated by hand, when there is a reason to.
+
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: monthly
+    allow:
+      - dependency-name: leaflet
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "Leaflet"

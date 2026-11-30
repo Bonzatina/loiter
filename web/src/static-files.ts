@@ -1,5 +1,6 @@
 import crypto from 'crypto'
 import fsSync from 'fs'
+import { createRequire } from 'module'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -18,22 +19,34 @@ export const SCRIPTS_ROOT = path.resolve(__dirname, '../scripts')
 export const OWN_ASSETS   = path.resolve(__dirname, '../assets')
 
 /**
- * Third-party code kept in the repository and served from here. Only Leaflet:
- * the map library used to come from unpkg.com, and a page whose every marker and
- * list row is drawn by a script waiting for that library is an empty page whenever
- * that host is slow or unreachable — observed as fifteen seconds of blank map. One
- * origin also spares a phone a second connection. `vendor/leaflet/` is the `dist`
- * of the published package, unmodified, with its LICENSE beside it; the version is
- * in the first line of `leaflet.js`.
+ * Leaflet, served from this server out of the installed npm package.
+ *
+ * Not from a CDN: a page whose every marker and list row is drawn by a script
+ * waiting for the library is an empty page whenever that host is slow or
+ * unreachable — observed as fifteen seconds of blank map with unpkg.com. One
+ * origin also spares a phone a second connection.
+ *
+ * Not copied into the repository either: as a dependency its version is pinned in
+ * package.json, its bytes are checked by npm against the lockfile's integrity
+ * hash, and `npm outdated` and Dependabot say when a new one is out.
+ *
+ * The version is pinned EXACTLY and must be raised by hand. Leaflet 2 drops the
+ * global `L` that scripts/map.js and scripts/cities.js are written against, so
+ * taking it means rewriting both and looking at a map — not merging a bump.
  */
-export const VENDOR_ROOT = path.resolve(__dirname, '../vendor')
-export const LEAFLET_CSS = '/vendor/leaflet/leaflet.css'
-export const LEAFLET_JS  = '/vendor/leaflet/leaflet.js'
+export const LEAFLET_ROOT = path.join(
+  path.dirname(createRequire(import.meta.url).resolve('leaflet/package.json')),
+  'dist',
+)
+/** URL prefix the package's `dist` is mounted at. `vendor` is a reserved segment. */
+export const LEAFLET_MOUNT = '/vendor/leaflet'
+export const LEAFLET_CSS = `${LEAFLET_MOUNT}/leaflet.css`
+export const LEAFLET_JS  = `${LEAFLET_MOUNT}/leaflet.js`
 
 const MOUNTS: [string, string][] = [
   ['/styles/', STYLES_ROOT],
   ['/scripts/', SCRIPTS_ROOT],
-  ['/vendor/', VENDOR_ROOT],
+  [`${LEAFLET_MOUNT}/`, LEAFLET_ROOT],
 ]
 
 /** Fingerprints by file path, recomputed only when the file's mtime moves. */

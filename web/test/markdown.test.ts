@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { stripLeadingH1, processWikilinks, processAssetPaths, renderBody, lazyImages } from '../src/markdown'
 import { esc } from '../src/html'
-import { versioned } from '../src/static-files'
+import { versioned, LEAFLET_CSS, LEAFLET_JS } from '../src/static-files'
 
 const here = (): string => '/berlin'
 
@@ -114,6 +114,10 @@ test('versioned: own stylesheets and scripts get a fingerprint, the rest pass th
   assert.equal(versioned('/styles/no-such-file.css'), '/styles/no-such-file.css')
   assert.equal(versioned('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'), 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css')
   assert.equal(versioned('/berlin/assets/a.jpg'), '/berlin/assets/a.jpg')
+  // The map library comes out of the installed package; no fingerprint here would
+  // mean the package is missing or its dist has moved.
+  assert.match(versioned(LEAFLET_JS), /^\/vendor\/leaflet\/leaflet\.js\?v=[0-9a-f]{8}$/)
+  assert.match(versioned(LEAFLET_CSS), /^\/vendor\/leaflet\/leaflet\.css\?v=[0-9a-f]{8}$/)
 })
 
 test('esc neutralises markup and both kinds of quote', () => {
