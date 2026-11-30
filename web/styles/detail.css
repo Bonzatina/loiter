@@ -12,6 +12,24 @@ h1 { font-size: 1.5rem; font-weight: 700; margin: 10px 0 12px; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 28px; }
 .badge { background: #e8f5e9; border: 1px solid #c8e6c9; border-radius: 4px;
          padding: 2px 8px; font-size: 0.75rem; color: #1b5e20; }
+a.badge-link { text-decoration: none; }
+a.badge-link:hover { background: #c8e6c9; }
+
+/* «Рядом» — the nearest objects, under the text and above the note form. */
+.nearby { margin-top: 32px; padding-top: 18px; border-top: 1px solid #e3e3e3; }
+.nearby h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 10px; }
+.nearby ul { list-style: none; padding: 0; margin: 0; }
+.nearby li { display: flex; align-items: baseline; gap: 9px; padding: 6px 0;
+             border-bottom: 1px solid #f0f0f0; line-height: 1.4; }
+.nearby li:last-child { border-bottom: 0; }
+.nearby-dot { flex: none; width: 9px; height: 9px; border-radius: 50%;
+              position: relative; top: -1px; }
+.nearby a { flex: 1; min-width: 0; color: #1565c0; text-decoration: none; }
+.nearby a:hover { text-decoration: underline; }
+.nearby-dist { flex: none; font-size: 0.85rem; color: #666;
+               font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nearby-hint { margin: 8px 0 0; font-size: 0.78rem; color: #888; }
+
 .body h2 { font-size: 1.1rem; font-weight: 600; margin: 24px 0 8px; }
 .body h3 { font-size: 0.95rem; font-weight: 600; margin: 18px 0 6px; color: #555; }
 .body p  { line-height: 1.7; margin-bottom: 14px; }

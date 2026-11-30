@@ -31,6 +31,7 @@ Loiter/
 │   │   ├── static-files.ts     ← content fingerprints for styles/scripts, cache lifetimes
 │   │   ├── build-info.ts       ← the footer date: the family repo's last commit
 │   │   ├── seo.ts              ← canonical address, hreflang, robots.txt, sitemap.xml
+│   │   ├── nearby.ts           ← «Рядом» on an object page: nearest objects, distances
 │   │   ├── page-map.ts / page-detail.ts / page-about.ts / page-cities.ts
 │   │   ├── shared.ts           ← <html> shell, header, language + city switcher
 │   │   ├── routes.ts           ← URL builders (city- and language-aware)
@@ -75,7 +76,10 @@ internal pair, **`area` and `subarea`**, and every renderer reads only those. `d
 templates. Adding a third geography means an entry in `taxonomy.ts`, not an `if`.
 
 The taxonomy also carries `flatDirs`, `ignoreDirs`, `typeDirs`, the two page types
-(`areaType`/`subareaType`), the `routeTypes` the `transport` legend button filters, and the
+(`areaType`/`subareaType`), the `routeTypes` the `transport` legend button filters, the
+`nearbyTypes` an object page's «Рядом» list chooses from (places only in a city, where a
+quarter's marker is the neighbourhood the reader already stands in; settlements, railways
+and ferries too in the countryside, where they are destinations), and the
 UI keys for the list headings. `ignoreDirs` matters: an unlisted top-level directory is
 otherwise **treated as an area** and probed for `typeDirs`, so `sources/` and `raw/` are
 named explicitly rather than left to luck. (The rural wiki kept 400 source pages in

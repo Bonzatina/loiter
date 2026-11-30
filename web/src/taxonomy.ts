@@ -41,6 +41,15 @@ export interface Taxonomy {
    */
   routeTypes: string[]
 
+  /**
+   * Page types offered in the «Рядом» list of an object page — the things a reader
+   * would actually go to next. In a city that is places only: a quarter's marker is
+   * the middle of a neighbourhood the reader is already standing in, and the page
+   * names it in a badge anyway. In the countryside a settlement IS a destination,
+   * and so is a heritage railway or a ferry.
+   */
+  nearbyTypes: string[]
+
   /** Keys into UI_STRINGS for the list section headings. */
   labelKeys: { area: string; subarea: string }
 }
@@ -58,6 +67,7 @@ export const CITY_TAXONOMY: Taxonomy = {
   ignoreDirs: [],
   typeDirs: ['quarters', 'places'],
   routeTypes: [],
+  nearbyTypes: ['place'],
   labelKeys: { area: 'districts', subarea: 'quarters' },
 }
 
@@ -75,5 +85,6 @@ export const RURAL_TAXONOMY: Taxonomy = {
   ignoreDirs: ['sources', 'raw', 'topics'],
   typeDirs: ['settlements', 'places', 'railways', 'ferries'],
   routeTypes: ['railway', 'ferry'],
+  nearbyTypes: ['place', 'settlement', 'railway', 'ferry'],
   labelKeys: { area: 'regions', subarea: 'settlements' },
 }

@@ -1,9 +1,10 @@
-import type { WikiPage } from './wiki'
+import { areaKey, type WikiPage } from './wiki'
 import type { City } from './cities'
 import type { Lang } from './lang'
 import { renderHeader, renderHtmlDocument, type LangConfig } from './shared'
-import { homeUrl, mapHighlightUrl } from './routes'
-import { UI_STRINGS } from './constants'
+import { homeUrl, mapHighlightUrl, wikiUrl } from './routes'
+import { UI_STRINGS, markerColorFor } from './constants'
+import { nearest, formatDistance } from './nearby'
 import { esc } from './html'
 import type { Seo } from './seo'
 import { notesEnabled, stamp, notesContact, NOTE_MAX, type NoteErrorCode, type NoteValues } from './notes'
@@ -91,6 +92,64 @@ function renderNoteForm(
     </details>`
 }
 
+// ── Where the page sits ──────────────────────────────────────────────────────
+// The area and sub-area badges name the district and quarter (or region) a page
+// belongs to. When the site has a page for that area, the badge links to it and
+// carries its title; when it does not — a rural sub-region is a name, not a page —
+// the badge stays the bare value it always was.
+
+const pageTitle = (p: WikiPage, lang: Lang): string => (lang === 'en' && p.enTitle) || p.title
+
+/** The overview page of the area `page` is filed under, if this site has one. */
+function areaPageOf(city: City, page: WikiPage, pages: WikiPage[]): WikiPage | undefined {
+  if (!page.area || page.type === city.taxonomy.areaType) return undefined
+  const key = areaKey(page.area)
+  // An overview page names its area in its own `area` field when its filename
+  // differs from the folder; otherwise the slug is the name — as in the loader.
+  return pages.find(p => p.type === city.taxonomy.areaType && areaKey(p.area ?? p.slug) === key)
+}
+
+/** The page of the sub-area `page` is filed under, if this site has one. */
+function subareaPageOf(city: City, page: WikiPage, pages: WikiPage[]): WikiPage | undefined {
+  if (!page.subarea) return undefined
+  const key = areaKey(page.subarea)
+  return pages.find(p =>
+    p.type === city.taxonomy.subareaType && p.slug !== page.slug && areaKey(p.slug) === key)
+}
+
+function placeBadge(city: City, value: string, target: WikiPage | undefined, lang: Lang): string {
+  if (!target) return `<span class="badge">${esc(value)}</span>`
+  return `<a class="badge badge-link" href="${wikiUrl(city.slug, target.slug, lang)}">${esc(pageTitle(target, lang))}</a>`
+}
+
+// ── Рядом ────────────────────────────────────────────────────────────────────
+// The nearest objects on this site, each with the dot it has on the map and its
+// distance. Rendered on the server from the page list already in memory, so it
+// costs no request and works without JavaScript. See nearby.ts for the rules.
+
+function renderNearby(city: City, page: WikiPage, pages: WikiPage[], lang: Lang): string {
+  // Shown on the pages of things that stand at one spot: a place, a quarter or a
+  // settlement, a railway, a ferry. A district or a region may carry coordinates
+  // for its marker, but "near the district" names nothing a reader could walk from.
+  const { subareaType, routeTypes, nearbyTypes } = city.taxonomy
+  if (!['place', subareaType, ...routeTypes].includes(page.type)) return ''
+  const around = nearest(page, pages, nearbyTypes)
+  if (!around.length) return ''
+  const ui = UI_STRINGS[lang]
+  const items = around.map(({ page: p, km }) =>
+    `<li><span class="nearby-dot" style="background:${markerColorFor(city, p)}"></span>` +
+    `<a href="${wikiUrl(city.slug, p.slug, lang)}">${esc(pageTitle(p, lang))}</a>` +
+    `<span class="nearby-dist">${formatDistance(km, lang)}</span></li>`,
+  ).join('\n        ')
+  return `<section class="nearby">
+      <h2>${ui.nearby}</h2>
+      <ul>
+        ${items}
+      </ul>
+      <p class="nearby-hint">${ui.nearbyHint}</p>
+    </section>`
+}
+
 // The institution's site is not a meta badge and not a frontmatter field: it is
 // written into the «Практическая информация» / «Practical Information» block at
 // the foot of the page body, next to hours and ticket prices — one place, same
@@ -101,19 +160,25 @@ export function renderDetailPage(
   bodyHtml: string,
   langConfig: LangConfig,
   displayTitle: string,
-  noteState?: NoteState,
-  seo?: Seo,
+  opts: {
+    noteState?: NoteState
+    seo?: Seo
+    /** Every page of this site — what the badges link to and «Рядом» chooses from. */
+    sitePages?: WikiPage[]
+  } = {},
 ): string {
+  const { noteState, seo, sitePages = [] } = opts
+  const nav      = langConfig.nav ?? langConfig.current
+  const ui       = UI_STRINGS[nav]
+
   const meta = [
     `<span class="badge">${page.type}</span>`,
-    page.area    ? `<span class="badge">${page.area}</span>`    : '',
-    page.subarea ? `<span class="badge">${page.subarea}</span>` : '',
+    page.area    ? placeBadge(city, page.area, areaPageOf(city, page, sitePages), nav)       : '',
+    page.subarea ? placeBadge(city, page.subarea, subareaPageOf(city, page, sitePages), nav) : '',
     page.domain   ? `<span class="badge">${page.domain}</span>`   : '',
     page.coords   ? `<span class="badge">${page.coords[0]}, ${page.coords[1]}</span>` : '',
   ].filter(Boolean).join('')
 
-  const nav      = langConfig.nav ?? langConfig.current
-  const ui       = UI_STRINGS[nav]
   const backHref = homeUrl(city.slug, nav)
   const mapHref  = page.coords ? mapHighlightUrl(city.slug, page.slug, nav) : undefined
 
@@ -131,6 +196,7 @@ export function renderDetailPage(
     <h1>${displayTitle}</h1>
     <div class="meta">${meta}</div>
     <div class="body">${bodyHtml}</div>
+    ${renderNearby(city, page, sitePages, nav)}
     ${renderNoteForm(city, page, displayTitle, nav, noteState)}
   </div>`,
   })

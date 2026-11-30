@@ -94,6 +94,22 @@ export function legendFor(city: City): Record<string, string> {
   )
 }
 
+/**
+ * The colour a page's marker has on its site's map — the same rule scripts/map.js
+ * applies in the browser, for places where the server draws the dot itself (the
+ * «Рядом» list on an object page). A place takes the colour of its first domain
+ * that the site declares; everything else, and a place without one, takes the
+ * colour of its type.
+ */
+export function markerColorFor(city: City, page: { type: string; domain?: string }): string {
+  if (page.type === 'place' && page.domain) {
+    for (const d of page.domain.split(',').map(s => s.trim())) {
+      if (DOMAIN_COLOR[d] && city.domains.includes(d)) return DOMAIN_COLOR[d]
+    }
+  }
+  return MARKER_COLOR[page.type] ?? '#666'
+}
+
 export const UI_STRINGS = {
   ru: {
     open:            'Открыть →',
@@ -129,6 +145,8 @@ export const UI_STRINGS = {
     helpEsc:         '— сбросить.',
     backToMap:           '← Карта',
     showOnMap:           'Показать на карте →',
+    nearby:              'Рядом',
+    nearbyHint:          'Расстояния — по прямой.',
     searchPlaceholder:   'Поиск по названию, тегу, району…',
     // Мультигородская обвязка — этого не было в одногородних движках.
     about:               'О проекте',
@@ -219,6 +237,8 @@ export const UI_STRINGS = {
     helpEsc:         '— clear.',
     backToMap:           '← Map',
     showOnMap:           'Show on map →',
+    nearby:              'Nearby',
+    nearbyHint:          'Distances are as the crow flies.',
     searchPlaceholder:   'Search by name, tag, district…',
     about:               'About',
     allCities:           'All projects',

@@ -108,8 +108,7 @@ async function serveWikiPage(
     bodyHtml,
     { current: effectiveLang, nav, slug, hasEn },
     displayTitle,
-    noteState,
-    seo,
+    { noteState, seo, sitePages: await loadWikiPages(city) },
   ))
 }
 
