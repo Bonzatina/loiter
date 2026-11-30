@@ -88,6 +88,7 @@ export const ruralAbout: AboutData = {
     { domain: 'gjk.sk',                  ru: 'Галерея Яна Конярка в Трнаве',                                       en: 'Ján Koniarek Gallery, Trnava' },
     { domain: 'e-obce.sk',               ru: 'Портал словацких муниципалитетов',                                   en: 'Portal of Slovak municipalities' },
     { domain: 'sita.sk',                 ru: 'Информационное агентство SITA',                                      en: 'SITA news agency' },
+    { domain: 'bratislavaden.sk',        ru: 'Новостной портал Bratislavaden',                                     en: 'Bratislavaden news portal' },
     { domain: 'komarno.sk',              ru: 'Официальный сайт Комарно',                                           en: 'Official site of Komárno' },
     { domain: 'pevnost.komarno.eu',      ru: 'Официальный сайт крепости Комарно',                                  en: 'Official site of Komárno Fortress' },
     { domain: 'visitdanube.eu',          ru: 'Туристический портал Visit Danube',                                  en: 'Visit Danube tourism portal' },
