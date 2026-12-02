@@ -498,7 +498,8 @@ run side by side.
   **The version is pinned exactly and raised by hand.** Leaflet 2 drops the global `L` that
   `map.js` and `cities.js` are written against: a pull request offering it is a notice, not
   something to merge — taking it means rewriting both scripts and looking at a map. The
-  standalone engines still load 1.9.4 from unpkg.
+  standalone engines serve it the same way since 2026-12-02, each from its own
+  `node_modules`, without the fingerprint.
 - **A filtered-out marker is off the map, not transparent.** Legend buttons, the fame
   slider and a search remove the markers they exclude (`setOnMap` in `scripts/map.js`); an
   invisible marker still caught the pointer and opened its popup on a click in empty map.
@@ -595,7 +596,8 @@ changes.
   Three parts: every city's standalone `web/` must equal the reference engine
   (`ENGINE_REFERENCE_DIR` in `cities.ts`, now `wiki_viena`) once its own data is masked,
   and the rural engine's taxonomy-free files likewise; named **probes** for features every
-  standalone engine must have (single title, working cache watch, notes, image cap, …);
+  standalone engine must have (single title, working cache watch, notes, image cap, local
+  Leaflet, «Рядом», linked area badges, search in page text, …);
   and **content conventions** — sources only on the about page (no source sections, no
   source pages, no «По данным [сайт]»), every host cited as a source present in both
   about lists, the original name in every map object's title, `fame` on every city place,

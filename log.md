@@ -1251,3 +1251,23 @@ again, zoomed, in two searches and after clearing — 31 states identical.
 One visible change, deliberate: a railway's stop popup was titled with the page SLUG
 (`Balatonfenyves-kisvaut`), while a ferry's and every other marker's used the page
 title. Both now use the title, in the reader's language.
+
+## [2026-12-02] feat | Standalone engines: «Рядом», linked badges, text search, local Leaflet
+
+The seven standalone apps (`wiki_*/web`) had received only defect fixes while the
+aggregator gained features. Four of them are now ported, by one script applied to all
+seven so the copies cannot differ: Leaflet 1.9.4 as an exact-pinned npm dependency mounted
+at `/vendor/leaflet`; the «Рядом» list (`src/nearby.ts`); area badges that link to the
+area's page; and search in page text (`src/search.ts`, `GET /search` and `/en/search`,
+with the client half in `scripts/map.js`, including the scroll to the box, the height
+floor while searching and the single clear button). `search.ts` is the aggregator's file
+with the registry taken out.
+
+Not ported, on purpose: content fingerprints on static URLs, and taking filtered-out
+markers off the map — a standalone engine still dims them, as before.
+
+`family-check.ts` has four new probes, so an engine that loses one of these is named.
+Checked: `tsc` clean in all seven, every lockfile resolves only to registry.npmjs.org,
+`npm run check` passes, and the Vienna and rural apps were driven in headless Edge — map
+drawn with no request to unpkg, text hits listed while typing, badge and «Рядом» links
+answering 200 in both languages.

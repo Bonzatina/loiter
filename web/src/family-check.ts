@@ -221,6 +221,16 @@ function checkProbes(): void {
     if (!/UI_STRINGS\[lang\]\.legend/.test(f('src/page-map.ts'))) missing.push('legend labels           page-map.ts reads UI_STRINGS.legend')
     if (!pkg.dependencies?.tsx) missing.push('tsx at runtime          package.json: tsx in dependencies, not devDependencies')
     if (!/norm\(p\.enTitle\)/.test(f('scripts/map.js'))) missing.push('search by English title map.js matches p.enTitle')
+    if (/unpkg\.com/.test(f('src/page-map.ts')) || pkg.dependencies?.leaflet !== '1.9.4') {
+      missing.push('Leaflet served locally  package.json pins leaflet 1.9.4; page-map.ts links /vendor/leaflet')
+    }
+    if (!/renderNearby\(/.test(f('src/page-detail.ts')) || !fsSync.existsSync(path.join(sp.web, 'src/nearby.ts'))) {
+      missing.push('«Рядом»                 src/nearby.ts and renderNearby in page-detail.ts')
+    }
+    if (!/badge-link/.test(f('src/page-detail.ts'))) missing.push('area badges link        page-detail.ts links the area badges to their pages')
+    if (!/app\.get\('\/search'/.test(server) || !/searchInText\(/.test(f('scripts/map.js'))) {
+      missing.push('search in page text     GET /search in server.ts, searchInText in map.js')
+    }
 
     // Colours: every key the subproject defines must carry the family's colour, and
     // every domain one of its sites lists must be defined at all.
