@@ -526,6 +526,7 @@ tried on the live site and switched off from the host's dashboard without a comm
 |---|---|---|
 | `fameSlider` | **off** | `FAME_SLIDER=on` / `=off` |
 | `debugSites` | **off** | `DEBUG_SITES=on` — development only, never for the live site |
+| `textSearch` | **on** | `TEXT_SEARCH=off` — the emergency switch for memory |
 
 **`fameSlider`** rates every place 1–5 by how mass-touristic it is and lets the reader
 filter down to the quiet end. Seeded for Dresden (78 of 78 rated) and Bratislava (156 of
@@ -538,6 +539,15 @@ about it, which is right for a fairytale tree and wrong for St Martin's Cathedra
 
 The `fame:` values stay in the pages' frontmatter with the flag off. They are inert:
 nothing reads them, no control is rendered, nothing is filtered.
+
+**`textSearch`** is search in the text of pages. It is on, and the flag is there to turn it
+*off*: the index keeps the text of every page in memory — about 100 MB of the 256 MB of heap
+a 512 MB host gives Node — and on 2026-12-03 an index built the wrong way took 776 MB and
+the site could not start. `TEXT_SEARCH=off` in the host's dashboard builds no index (the
+process holds about 200 MB instead of 305), `/{site}/search` answers empty, the browser
+does not ask, and the box says «Поиск по названию…» and matches names, tags and areas as
+before. The standalone engines read the same variable. **Anything that keeps something per
+page for every page is measured under `--max-old-space-size=256` before it is pushed.**
 
 **`debugSites`** mounts `/debug/rural` (`src/page-debug.ts`): every rural site on one map,
 each as the convex hull of its objects with the objects as dots, area hulls dashed on
@@ -581,7 +591,8 @@ writes that unreachable host into all 128 `resolved` URLs of `package-lock.json`
 cost three failed deploys. If the lockfile is ever regenerated, check it with
 `grep -c registry.npmjs.org package-lock.json` before committing.
 
-Environment: `NOTES_API_KEY`, `NOTES_TO`, `NOTES_SECRET`, `SITE_URL`.
+Environment: `NOTES_API_KEY`, `NOTES_TO`, `NOTES_SECRET`, `SITE_URL`; `TEXT_SEARCH=off` only
+if the instance runs out of memory (see Feature flags).
 `GIT_SUBMODULE_TOKEN` turned out **not** to be needed — Render reaches the private city
 repos through its own GitHub app; the conditional rewrite stays in place in case that ever
 changes.

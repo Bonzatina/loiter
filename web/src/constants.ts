@@ -170,6 +170,7 @@ export const UI_STRINGS = {
     nearby:              'Рядом',
     nearbyHint:          'Расстояния — по прямой.',
     searchPlaceholder:   'Поиск по названию и тексту…',
+    searchPlaceholderNames: 'Поиск по названию…',
     inText:              'В тексте',
     inTextMore:          'Показаны первые совпадения — уточните запрос.',
     // Мультигородская обвязка — этого не было в одногородних движках.
@@ -253,6 +254,7 @@ export const UI_STRINGS = {
     nearby:              'Nearby',
     nearbyHint:          'Distances are as the crow flies.',
     searchPlaceholder:   'Search names and text…',
+    searchPlaceholderNames: 'Search names…',
     inText:              'In the text',
     inTextMore:          'Showing the first matches — narrow the query.',
     about:               'About',
@@ -338,6 +340,15 @@ export const FEATURES = {
    * with `DEBUG_SITES=on`.
    */
   debugSites: false,
+
+  /**
+   * Search in the text of pages (src/search.ts). ON. The switch exists because the
+   * index keeps the text of every page in memory, and the host has 512 MB: on
+   * 2026-12-03 an index built the wrong way took 776 MB and the site could not
+   * start. `TEXT_SEARCH=off` in the host's dashboard builds no index at all; the
+   * search box goes back to matching names, tags and areas in the browser.
+   */
+  textSearch: true,
 } as const
 
 /**
@@ -354,6 +365,9 @@ function flag(envName: string, fallback: boolean): boolean {
 
 /** `FAME_SLIDER=on|off` overrides the flag above; unset falls back to it. */
 export const fameSliderEnabled = (): boolean => flag('FAME_SLIDER', FEATURES.fameSlider)
+
+/** `TEXT_SEARCH=on|off` overrides the flag above; unset falls back to it. */
+export const textSearchEnabled = (): boolean => flag('TEXT_SEARCH', FEATURES.textSearch)
 
 /** `DEBUG_SITES=on|off` overrides the flag above; unset falls back to it. */
 export const debugSitesEnabled = (): boolean => flag('DEBUG_SITES', FEATURES.debugSites)

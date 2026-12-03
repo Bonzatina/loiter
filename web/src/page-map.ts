@@ -1,7 +1,7 @@
 import type { Site } from './cities'
 import type { Lang } from './lang'
 import { toClientPages, type WikiPage } from './wiki'
-import { MARKER_COLOR, DOMAIN_COLOR, UI_STRINGS, FAME_LEVELS, fameSliderEnabled, legendFor } from './constants'
+import { MARKER_COLOR, DOMAIN_COLOR, UI_STRINGS, FAME_LEVELS, fameSliderEnabled, textSearchEnabled, legendFor } from './constants'
 import { renderHeader, renderHtmlDocument } from './shared'
 import { versioned, LEAFLET_CSS, LEAFLET_JS } from './static-files'
 import { homeUrl } from './routes'
@@ -69,7 +69,7 @@ ${showFame ? `<div class="fame-bar">
 <div id="map"></div>
 
 <div class="search-wrap">
-  <input type="search" id="search-input" placeholder="${ui.searchPlaceholder}" autocomplete="off">
+  <input type="search" id="search-input" placeholder="${textSearchEnabled() ? ui.searchPlaceholder : ui.searchPlaceholderNames}" autocomplete="off">
   <button id="search-clear" aria-label="Clear" style="display:none">✕</button>
 </div>
 
@@ -79,6 +79,7 @@ ${showFame ? `<div class="fame-bar">
 <script>
   window.DATA = {
     pages: ${JSON.stringify(toClientPages(pages))},
+    textSearch: ${textSearchEnabled()},
     routes: ${JSON.stringify(routes)},
     colors: ${JSON.stringify(MARKER_COLOR)},
     domainColors: ${JSON.stringify(domainColors)},

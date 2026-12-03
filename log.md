@@ -1325,3 +1325,16 @@ to resolve to registry.npmjs.org alone. Audit is clean in all eight.
 
 Not taken: the major versions on offer — express 5, marked 18, TypeScript 7,
 @types/node 26. None fixes a vulnerability; each is a migration with its own testing.
+
+## [2026-12-03] feat | TEXT_SEARCH=off: a switch for search in page text
+
+A safety valve after the out-of-memory crash, for a host with 512 MB. `FEATURES.textSearch`
+is on; `TEXT_SEARCH=off` in the environment builds no index at startup or on a request,
+makes `/{site}/search` answer empty, tells the browser not to ask (`DATA.textSearch`), and
+changes the placeholder to «Поиск по названию…». Names, tags and areas still match in the
+browser, as before text search existed. The seven standalone engines read the same
+variable (in their `src/search.ts`), and the family check has a probe for it.
+
+Checked under `--max-old-space-size=256`: the aggregator holds about 200 MB with the
+switch off against 305 MB with it on, the rural app 146 against 240; with it off the
+Vienna app in headless Edge filters by name while typing and sends no search request.

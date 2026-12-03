@@ -800,6 +800,8 @@ function textAnswerFits() {
 function searchInText(q) {
   clearTimeout(textSearchTimer)
   textSearchPending = false
+  // Switched off on the server (TEXT_SEARCH=off): names, tags and areas still match.
+  if (window.DATA.textSearch === false) return
   if (q.length < TEXT_SEARCH_MIN || typeof fetch !== 'function') return
   if (q === textSearch.q) return   // already answered: back to a query just seen
   textSearchPending = true

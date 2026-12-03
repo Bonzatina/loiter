@@ -5,6 +5,7 @@ import type { Lang } from './lang'
 import { loadWikiPages, contentGeneration } from './wiki'
 import { stripLeadingH1 } from './markdown'
 import { esc } from './html'
+import { textSearchEnabled } from './constants'
 
 // ── Search in the text of the pages ──────────────────────────────────────────
 // The search box on the map matches titles, tags and area names in the browser,
@@ -24,6 +25,10 @@ import { esc } from './html'
 export const QUERY_MIN = 3
 export const QUERY_MAX = 80
 export const RESULT_LIMIT = 50
+
+// With the feature switched off (TEXT_SEARCH=off, see FEATURES.textSearch) nothing
+// below reads a file: no index is built at startup or on a request, and every
+// search answers empty.
 
 // ── Text ─────────────────────────────────────────────────────────────────────
 
@@ -252,7 +257,7 @@ export function searchDocs(docs: Doc[], stems: string[], limit = RESULT_LIMIT): 
 
 export async function searchSite(site: Site, lang: Lang, q: string): Promise<SearchResult> {
   const stems = queryStems(q)
-  if (!stems.length) return { hits: [], more: false }
+  if (!textSearchEnabled() || !stems.length) return { hits: [], more: false }
   return searchDocs((await indexFor(site, lang)).docs, stems)
 }
 
@@ -263,6 +268,7 @@ export async function searchSite(site: Site, lang: Lang, q: string): Promise<Sea
  */
 export async function warmSearch(sites: Site[]): Promise<number> {
   let docs = 0
+  if (!textSearchEnabled()) return docs
   for (const site of sites) {
     for (const lang of ['ru', 'en'] as const) docs += (await indexFor(site, lang)).docs.length
   }

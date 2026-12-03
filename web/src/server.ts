@@ -9,7 +9,7 @@ import { renderPage, renderDetailPage, renderAboutPage, renderCitiesPage } from 
 import { wikiPrefix, wikiUrl, assetsPrefix, citiesUrl } from './routes'
 import { notesEnabled, validateNote, sendNote } from './notes'
 import type { NoteState } from './page-detail'
-import { debugSitesEnabled } from './constants'
+import { debugSitesEnabled, textSearchEnabled } from './constants'
 import { renderRuralDebugPage } from './page-debug'
 import { renderBody, excerpt } from './markdown'
 import { canonicalSite, seoForPage, renderRobots, renderSitemap } from './seo'
@@ -293,6 +293,8 @@ app.listen(PORT, () => {
     // After the page lists, so the two do not read the same files at once.
     const started = Date.now()
     return warmSearch(SITES).then(docs =>
-      console.log(`Search index warm: ${docs} texts in ${((Date.now() - started) / 1000).toFixed(1)} s`))
+      console.log(textSearchEnabled()
+        ? `Search index warm: ${docs} texts in ${((Date.now() - started) / 1000).toFixed(1)} s`
+        : 'Text search is off (TEXT_SEARCH): no index built'))
   }).catch(err => console.error('[warm] failed:', err))
 })
