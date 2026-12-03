@@ -1271,3 +1271,20 @@ Checked: `tsc` clean in all seven, every lockfile resolves only to registry.npmj
 `npm run check` passes, and the Vienna and rural apps were driven in headless Edge — map
 drawn with no request to unpkg, text hits listed while typing, badge and «Рядом» links
 answering 200 in both languages.
+
+## [2026-12-03] fix | Standalone engines: filtered-out markers leave the map
+
+The one map behaviour left out of the 2026-12-02 port. In all seven standalone engines a
+marker excluded by a legend button or by a search is now removed (`setOnMap`) instead of
+drawn with opacity 0, where it still caught the pointer and opened its popup; markers put
+back are re-stacked — lines, areas, sub-areas, places. A search used to leave the
+non-matching markers grey; they are now gone, as on the combined site. Only the box
+selection still dims. «Показать на карте» puts its marker back if a filter had removed it.
+
+`family-check.ts` has a probe for it. Checked in headless Edge on the Vienna and rural
+apps: every legend button off and on again — no invisible path left on the map, the same
+count restored, areas under places each time; a click where a hidden area circle had been
+opens no popup; a search leaves only the matches; no console errors.
+
+Seen on the way, not changed: the rural wiki has one `person` page with `coords`; its
+marker is drawn at load and removed by the first filter, since no legend button owns it.

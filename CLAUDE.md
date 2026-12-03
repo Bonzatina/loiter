@@ -597,7 +597,8 @@ changes.
   (`ENGINE_REFERENCE_DIR` in `cities.ts`, now `wiki_viena`) once its own data is masked,
   and the rural engine's taxonomy-free files likewise; named **probes** for features every
   standalone engine must have (single title, working cache watch, notes, image cap, local
-  Leaflet, «Рядом», linked area badges, search in page text, …);
+  Leaflet, «Рядом», linked area badges, search in page text, filtered-out markers taken
+  off the map, …);
   and **content conventions** — sources only on the about page (no source sections, no
   source pages, no «По данным [сайт]»), every host cited as a source present in both
   about lists, the original name in every map object's title, `fame` on every city place,

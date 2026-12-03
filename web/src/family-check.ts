@@ -231,6 +231,9 @@ function checkProbes(): void {
     if (!/app\.get\('\/search'/.test(server) || !/searchInText\(/.test(f('scripts/map.js'))) {
       missing.push('search in page text     GET /search in server.ts, searchInText in map.js')
     }
+    if (!/function setOnMap\(/.test(f('scripts/map.js'))) {
+      missing.push('filtered markers off    map.js removes filtered-out markers (setOnMap), not opacity 0')
+    }
 
     // Colours: every key the subproject defines must carry the family's colour, and
     // every domain one of its sites lists must be defined at all.
