@@ -1288,3 +1288,40 @@ opens no popup; a search leaves only the matches; no console errors.
 
 Seen on the way, not changed: the rural wiki has one `person` page with `coords`; its
 marker is drawn at load and removed by the first filter, since no legend button owns it.
+
+## [2026-12-03] fix | Search index took 776 MB: out of memory on the host; dependency patches
+
+**The crash.** The rural standalone service on Render died at startup with «JavaScript
+heap out of memory» and restarted in a loop. It was ours: `fold` in `src/search.ts` built
+its result with `out += …`, one character at a time, and V8 keeps such a string as a tree
+of concatenations — some 30 bytes a character — until something flattens it. The folded
+copy of every page was held that way. Measured after `warmSearch`, heap in use:
+
+| Engine | Before | After |
+|---|---|---|
+| aggregator (7150 texts) | 776 MB | 103 MB |
+| rural standalone (2658 texts) | 274 MB | 55 MB |
+
+A 512 MB host gives Node about 256 MB of heap, so the aggregator could not have started
+either since search was deployed (6723b38). `fold` now pushes the pieces into an array and
+joins once (776 → 124 MB). And one text is now kept per FILE, not per index: a page
+without an `.en.md` is the same file in both languages, and the rural concepts and people
+are the same files on nine sites (124 → 103 MB; search answers are byte for byte what
+they were). Same changes in the aggregator and all seven standalone engines. Checked by
+starting the aggregator, the rural app and Dresden with `--max-old-space-size=256`: index
+built, pages and search answer, the processes hold about 310, 240 and 100 MB.
+
+What this says about the earlier check: search was verified for what it returns, on a
+machine with no memory limit. A feature that keeps something per page for every page
+has to be measured against the host's limit before it is pushed.
+
+**Dependencies.** `npm audit` reported the same five findings in all eight `web/`
+packages: `proxy-addr` (IP spoofing through a trusted subnet, critical — we do set
+`trust proxy`, for the note rate limiter), `compression` (memory leak on a response
+closed early), `body-parser`, `qs`, `js-yaml`. All closed by `npm audit fix` inside the
+ranges already in `package.json`: express 4.22.3, compression 1.8.2, body-parser 1.20.9,
+proxy-addr 2.0.8, qs 6.16.2, js-yaml 3.15.2. Only the lockfiles changed; each was checked
+to resolve to registry.npmjs.org alone. Audit is clean in all eight.
+
+Not taken: the major versions on offer — express 5, marked 18, TypeScript 7,
+@types/node 26. None fixes a vulnerability; each is a migration with its own testing.

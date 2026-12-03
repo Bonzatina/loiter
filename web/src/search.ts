@@ -55,14 +55,18 @@ export function plainText(content: string): string {
  * at a position in the folded text is cut out of the original at the same one.
  */
 export function fold(text: string): string {
-  let out = ''
+  // Pieces joined at the end, NOT `out += …`: appending a character at a time leaves
+  // V8 holding the string as a tree of concatenations, some 30 bytes a character.
+  // The index of the rural wiki took 270 MB that way and 55 MB this way, and the
+  // 270 put a 512 MB host out of memory at startup.
+  const out: string[] = []
   for (const ch of text.normalize('NFC')) {
     const f = ch.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     // A character outside the BMP is two code units; keep the folded text the same
     // length as the original so positions agree.
-    out += (f[0] ?? ' ').padEnd(ch.length, ' ')
+    out.push((f[0] ?? ' ').padEnd(ch.length, ' '))
   }
-  return out
+  return out.join('')
 }
 
 /** NFC first, so `fold` and the text it was made from have equal length. */
@@ -154,6 +158,21 @@ interface Index { generation: number; docs: Doc[] }
 const indexes = new Map<string, Index>()
 const building = new Map<string, Promise<Index>>()
 
+// One Doc per FILE, shared by every index that reads it. A page without an
+// `.en.md` is the same file in both languages, and a page shown on several sites
+// of one subproject (the rural concepts and people, on nine) is the same file on
+// each: indexed separately, every copy held its text over again. Kept per content
+// root and dropped when that root's content changes.
+const fileDocs = new Map<string, { generation: number; docs: Map<string, Doc> }>()
+
+function docsOf(root: string, generation: number): Map<string, Doc> {
+  const hit = fileDocs.get(root)
+  if (hit && hit.generation === generation) return hit.docs
+  const docs = new Map<string, Doc>()
+  fileDocs.set(root, { generation, docs })
+  return docs
+}
+
 /**
  * The text of every page of a site in one language — what a reader of that
  * language is actually shown: the `.en.md` where there is one, the Russian file
@@ -169,12 +188,18 @@ async function indexFor(site: Site, lang: Lang): Promise<Index> {
 
   const build = (async (): Promise<Index> => {
     const docs: Doc[] = []
+    const shared = docsOf(site.dir, generation)
     for (const page of await loadWikiPages(site)) {
       const file = lang === 'en' && page.hasEn ? page.filePath.replace(/\.md$/, '.en.md') : page.filePath
-      let raw: string
-      try { raw = await fs.readFile(file, 'utf-8') } catch { continue }   // removed since the list was read
-      const text = canonical(plainText(matter(raw).content))
-      docs.push({ slug: page.slug, text, folded: fold(text) })
+      let doc = shared.get(file)
+      if (!doc) {
+        let raw: string
+        try { raw = await fs.readFile(file, 'utf-8') } catch { continue }   // removed since the list was read
+        const text = canonical(plainText(matter(raw).content))
+        doc = { slug: page.slug, text, folded: fold(text) }
+        shared.set(file, doc)
+      }
+      docs.push(doc)
     }
     const index = { generation, docs }
     indexes.set(key, index)
