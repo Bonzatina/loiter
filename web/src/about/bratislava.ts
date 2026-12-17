@@ -54,6 +54,7 @@ export const bratislavaAbout: AboutData = {
     { domain: 'vypadni.sk',                     ru: 'Портал идей для прогулок по Словакии',                                 en: 'Slovak trip-ideas portal' },
     { domain: 'dubravka.sk',                    ru: 'Официальный сайт городской части Дубравка',                            en: 'Official website of the Dúbravka borough' },
     { domain: 'bratislava.dnes24.sk',           ru: 'Новостной портал Братиславы',                                          en: 'Bratislava news portal' },
+    { domain: 'bratislavak.sk',                 ru: 'Региональное новостное издание Братиславы',                            en: 'Bratislava regional news site' },
     { domain: 'mileticka.com',                  ru: 'Сайт рынка Милетичова',                                                en: 'Miletičova market website' },
     { domain: 'mileticka.sk',                   ru: 'Салезианский приход на Милетичовой',                                   en: 'Salesian parish on Miletičova' },
     { domain: 'sustava.sk',                     ru: 'Модель Солнечной системы в Братиславе',                                en: 'Solar system model in Bratislava' },
