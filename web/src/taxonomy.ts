@@ -74,6 +74,13 @@ export interface Taxonomy {
    */
   nearbyTypes: string[]
 
+  /**
+   * The `travelmode` a «Маршрут» link asks Google Maps for. A city is walked. In
+   * the countryside the next castle may be forty kilometres off or across a lake,
+   * so nothing is asked for and Google chooses for the reader.
+   */
+  travelMode: 'walking' | null
+
   /** Keys into UI_STRINGS for the list section headings. */
   labelKeys: { area: string; subarea: string }
 }
@@ -92,6 +99,7 @@ export const CITY_TAXONOMY: Taxonomy = {
   typeDirs: ['quarters', 'places'],
   routeKinds: [],
   nearbyTypes: ['place'],
+  travelMode: 'walking',
   labelKeys: { area: 'districts', subarea: 'quarters' },
 }
 
@@ -113,10 +121,21 @@ export const RURAL_TAXONOMY: Taxonomy = {
     { type: 'ferry',   dash: '8, 5', stops: 'all',  labelKey: 'ferries' },
   ],
   nearbyTypes: ['place', 'settlement', 'railway', 'ferry'],
+  travelMode: null,
   labelKeys: { area: 'regions', subarea: 'settlements' },
 }
 
 /** The page types that are routes — see `RouteKind`. */
 export function routeTypes(taxonomy: Taxonomy): string[] {
   return taxonomy.routeKinds.map(k => k.type)
+}
+
+/**
+ * The page types that stand at one spot: a place, a quarter or a settlement, a
+ * railway, a ferry. Such a page gets a «Рядом» list and a «Маршрут» link. An area
+ * may carry coordinates for its marker, but "near the district" names nothing a
+ * reader could walk from, and "directions to the district" nothing to walk to.
+ */
+export function spotTypes(taxonomy: Taxonomy): string[] {
+  return ['place', taxonomy.subareaType, ...routeTypes(taxonomy)]
 }

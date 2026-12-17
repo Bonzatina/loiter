@@ -1338,3 +1338,36 @@ variable (in their `src/search.ts`), and the family check has a probe for it.
 Checked under `--max-old-space-size=256`: the aggregator holds about 200 MB with the
 switch off against 305 MB with it on, the rural app 146 against 240; with it off the
 Vienna app in headless Edge filters by name while typing and sends no search request.
+
+## [2026-12-17] feat | «Маршрут»: directions to an object in Google Maps
+
+A link «Маршрут ↗» in three places: a marker's popup on the map (route stop markers
+included, each to its own point), the header of an object page next to «Показать на
+карте», and every row of «Рядом». It opens
+`https://www.google.com/maps/dir/?api=1&destination={lat},{lng}` in a new tab — on a phone,
+the Google Maps app. No origin is named: Google starts from the reader's position and asks
+for it itself, so nothing of the reader's passes through this site and the link needs no
+script. The destination is the object's coordinates, not its name.
+
+`directionsUrl` / `directionsPrefix` in `routes.ts` hold the address once; `map.js`
+receives the prefix in `DATA.directions`. Two things became taxonomy data: `travelMode`
+(`walking` in a city, unset in the countryside, where Google chooses) and `spotTypes()` —
+the page types that stand at one spot, which «Рядом» already used as an inline list. An
+area page gets no link. On screens up to 480 px a «Рядом» row shows the arrow alone.
+
+Checked: `npm test` (48, four new in `test/routes.test.ts`), `tsc --noEmit`, and the
+served HTML of a Dresden place page, a district page (no link) and the `DATA.directions`
+of a city and a rural map. Not looked at in a browser: the popup and the narrow-screen row.
+
+**Layout.** In the popup «Открыть» stands at the left edge and «Маршрут» at the right
+(`popupLinks` in `map.js`, `.popup-links` in `map.css`); in the header of an object page
+«Маршрут» is pushed to the right edge of the row.
+
+**Standalone engines.** The same in all seven, each with `TRAVEL_MODE` and `SPOT_TYPES` in
+its `constants.ts` — `page-map.ts` and `routes.ts` have to stay identical between the city
+and the rural engine, so what differs sits in the one file that already does. `SPOT_TYPES`
+replaces the local `NEARBY_ON` of `page-detail.ts`. New probe in `family-check.ts`:
+`directionsUrl` in `page-detail.ts`, `DATA.directions` in `page-map.ts` and `map.js`, and
+no `origin=` in either place a link is built. `check:family` passes for engines and probes;
+`tsc --noEmit` passes in all eight packages; the rural app was started and its map page and
+a place page read.

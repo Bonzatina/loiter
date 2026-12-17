@@ -167,6 +167,9 @@ export const UI_STRINGS = {
     helpEsc:         '— сбросить.',
     backToMap:           '← Карта',
     showOnMap:           'Показать на карте →',
+    // «Маршрут» уводит с сайта — в Google Карты; стрелка ↗ и подсказка говорят об этом.
+    directions:          'Маршрут',
+    directionsTitle:     'Маршрут от вас до этого места — откроется в Google Картах',
     nearby:              'Рядом',
     nearbyHint:          'Расстояния — по прямой.',
     searchPlaceholder:   'Поиск по названию и тексту…',
@@ -251,6 +254,8 @@ export const UI_STRINGS = {
     helpEsc:         '— clear.',
     backToMap:           '← Map',
     showOnMap:           'Show on map →',
+    directions:          'Directions',
+    directionsTitle:     'Directions from where you are — opens in Google Maps',
     nearby:              'Nearby',
     nearbyHint:          'Distances are as the crow flies.',
     searchPlaceholder:   'Search names and text…',

@@ -1,10 +1,11 @@
 import type { Site } from './cities'
 import type { Lang } from './lang'
 import { toClientPages, type WikiPage } from './wiki'
+import { spotTypes } from './taxonomy'
 import { MARKER_COLOR, DOMAIN_COLOR, UI_STRINGS, FAME_LEVELS, fameSliderEnabled, textSearchEnabled, legendFor } from './constants'
 import { renderHeader, renderHtmlDocument } from './shared'
 import { versioned, LEAFLET_CSS, LEAFLET_JS } from './static-files'
-import { homeUrl } from './routes'
+import { homeUrl, directionsPrefix } from './routes'
 import { seoBothLangs } from './seo'
 
 export function renderPage(site: Site, pages: WikiPage[], lang: Lang = 'ru'): string {
@@ -98,6 +99,10 @@ ${showFame ? `<div class="fame-bar">
       subareaType: site.taxonomy.subareaType,
       routeKinds: site.taxonomy.routeKinds,
       labelKeys: site.taxonomy.labelKeys,
+    })},
+    directions: ${JSON.stringify({
+      prefix: directionsPrefix(site.taxonomy.travelMode),
+      types: spotTypes(site.taxonomy),
     })},
     fame: ${showFame ? JSON.stringify({
       levels: FAME_LEVELS,

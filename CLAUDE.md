@@ -505,6 +505,19 @@ run side by side.
   invisible marker still caught the pointer and opened its popup on a click in empty map.
   Markers put back are re-stacked — lines, areas, sub-areas, then places — or the district
   circles would cover what is inside them. Only the box selection dims instead of removing.
+- **«Маршрут» is a link out to Google Maps, and it names the destination only.** A marker's
+  popup, an object page's header and every row of its «Рядом» list carry
+  `https://www.google.com/maps/dir/?api=1&destination={lat},{lng}` — built once, by
+  `directionsUrl` in `routes.ts`; `map.js` gets the same prefix in `DATA.directions`. With
+  no origin Google starts from the reader's position and asks for it itself, so the rule
+  that no reader coordinate enters a URL holds unchanged, and the link works without
+  JavaScript. The destination is the pin, not the name: a search by name misses the
+  obscure. `taxonomy.travelMode` is `walking` in a city and unset in the countryside;
+  `spotTypes(taxonomy)` says which pages get the link — the same ones that get «Рядом»,
+  never an area. `rel="noreferrer"` keeps the page the reader left out of Google's logs.
+  The standalone engines have the same since 2026-12-17, with `TRAVEL_MODE` and
+  `SPOT_TYPES` in each `constants.ts`; the family check has a probe for it, which also
+  fails on an `origin=`.
 - **Map + filterable list** — markers from page `coords`; the list follows the visible
   map area, with box-select and search. `district` markers are large and green, `quarter`
   markers blue-grey, `place` markers coloured by domain.
@@ -609,7 +622,7 @@ changes.
   and the rural engine's taxonomy-free files likewise; named **probes** for features every
   standalone engine must have (single title, working cache watch, notes, image cap, local
   Leaflet, «Рядом», linked area badges, search in page text, filtered-out markers taken
-  off the map, …);
+  off the map, «Маршрут», …);
   and **content conventions** — sources only on the about page (no source sections, no
   source pages, no «По данным [сайт]»), every host cited as a source present in both
   about lists, the original name in every map object's title, `fame` on every city place,

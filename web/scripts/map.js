@@ -1,6 +1,6 @@
 // Everything site-specific arrives in `site` and `taxonomy` — the client holds no
 // constant of its own, so this file is identical for every site and every geography.
-const { pages: allPages, routes, colors, domainColors, legendTypes, legendColors, lang, ui, site, taxonomy, fame } = window.DATA
+const { pages: allPages, routes, colors, domainColors, legendTypes, legendColors, lang, ui, site, taxonomy, directions, fame } = window.DATA
 
 function norm(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') }
 const key = s => (s == null ? '' : norm(String(s)))
@@ -119,6 +119,21 @@ function markerRadius(p) {
   return 8.8
 }
 
+// The foot of a popup: «Открыть» at the left edge and «Маршрут» at the right, apart
+// enough that a thumb aiming at one does not land on the other.
+function popupLinks(openLink, coords) {
+  return `<span class="popup-links">${openLink}${coords ? directionsLink(coords) : ''}</span>`
+}
+
+// «Маршрут» in a popup: out to Google Maps, from wherever the reader is to this
+// point. The link carries the point only — Google finds the reader itself, so no
+// position of theirs passes through this page. The address and the page types that
+// get the link both come from the server (routes.ts, taxonomy.ts).
+function directionsLink(coords) {
+  return `<a href="${directions.prefix}${encodeURIComponent(coords[0] + ',' + coords[1])}"` +
+    ` target="_blank" rel="noopener noreferrer" title="${ui.directionsTitle}">${ui.directions} ↗</a>`
+}
+
 const routeLayers = []
 
 routes.forEach(r => {
@@ -132,7 +147,7 @@ routes.forEach(r => {
   // page is there; the slug is a fallback, not a case that occurs.
   const page = pageBySlug.get(r.slug)
   const head = `<strong>${page ? pageTitle(page) : r.slug}</strong><br>`
-  const link = `<br><a href="${wikiBase}/${encodeURIComponent(r.slug)}">${ui.open}</a>`
+  const link = `<a href="${wikiBase}/${encodeURIComponent(r.slug)}">${ui.open}</a>`
   const last = r.points.length - 1
   const opts = { radius: placeRadius(map.getZoom()), color, fillColor: color, fillOpacity: 0.8, weight: 1.5 }
 
@@ -144,7 +159,7 @@ routes.forEach(r => {
     } else {
       note = r.type
     }
-    const m = L.circleMarker(pt, opts).addTo(map).bindPopup(`${head}<small>${note}</small>${link}`)
+    const m = L.circleMarker(pt, opts).addTo(map).bindPopup(`${head}<small>${note}</small>${popupLinks(link, pt)}`)
     routeLayers.push({ layer: m, type: r.type, isLine: false, slug: r.slug })
   })
 })
@@ -173,8 +188,11 @@ const markerObjects = mappable.map(p => {
   })
   .bindPopup(
     `<strong>${pageTitle(p)}</strong><br>` +
-    `<small>${p.type}${p.subarea ? ' · ' + p.subarea : ''}</small><br>` +
-    `<a href="${wikiBase}/${encodeURIComponent(p.slug)}">${ui.open}</a>`
+    `<small>${p.type}${p.subarea ? ' · ' + p.subarea : ''}</small>` +
+    popupLinks(
+      `<a href="${wikiBase}/${encodeURIComponent(p.slug)}">${ui.open}</a>`,
+      directions.types.includes(p.type) ? p.coords : null,
+    )
   )
   const drawn = !routeSlugs.has(p.slug)
   if (drawn) marker.addTo(map)

@@ -238,6 +238,13 @@ function checkProbes(): void {
       missing.push('filtered markers off    map.js removes filtered-out markers (setOnMap), not opacity 0')
     }
 
+    // «Маршрут»: the link out to Google Maps, on the object page and in the popup —
+    // and never with an origin, which would be the reader's position in a URL.
+    if (!/directionsUrl\(/.test(f('src/page-detail.ts')) || !/directions\.prefix/.test(f('scripts/map.js'))
+      || !/directionsPrefix\(/.test(f('src/page-map.ts')) || /origin=/.test(f('src/routes.ts') + f('scripts/map.js'))) {
+      missing.push('«Маршрут»               directionsUrl in page-detail.ts, DATA.directions in map.js, no origin=')
+    }
+
     // Colours: every key the subproject defines must carry the family's colour, and
     // every domain one of its sites lists must be defined at all.
     const tables: [string, Record<string, string>][] = [

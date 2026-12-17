@@ -1,13 +1,16 @@
 .page-body { max-width: 760px; margin: 0 auto; padding: 32px 20px; }
-.page-nav { display: flex; align-items: center; gap: 16px; margin-bottom: 4px; }
+.page-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 4px; }
 a.back { color: #2e7d32; text-decoration: none; font-size: 0.85rem; }
 a.back:hover { text-decoration: underline; }
-a.show-on-map {
+a.show-on-map, a.directions {
   font-size: 0.82rem; color: #1565c0; text-decoration: none;
   border: 1px solid #c5d8f0; border-radius: 4px; padding: 3px 10px;
   background: #f0f6ff;
 }
-a.show-on-map:hover { background: #dceeff; }
+a.show-on-map:hover, a.directions:hover { background: #dceeff; }
+/* «Маршрут» leaves the site, so it stands apart from the two links that stay: at
+   the right edge of the row. */
+a.directions { margin-left: auto; }
 h1 { font-size: 1.5rem; font-weight: 700; margin: 10px 0 12px; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 28px; }
 .badge { background: #e8f5e9; border: 1px solid #c8e6c9; border-radius: 4px;
@@ -28,6 +31,14 @@ a.badge-link:hover { background: #c8e6c9; }
 .nearby a:hover { text-decoration: underline; }
 .nearby-dist { flex: none; font-size: 0.85rem; color: #666;
                font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* «Маршрут» at the end of a row. The first link of the row takes the free width;
+   this one must not. On a phone the word goes and the arrow stays, with a larger
+   area to hit. */
+.nearby a.nearby-route { flex: none; font-size: 0.82rem; white-space: nowrap; }
+@media (max-width: 480px) {
+  .nearby-route span { display: none; }
+  .nearby a.nearby-route { padding: 2px 8px; margin: -2px -8px -2px 0; }
+}
 .nearby-hint { margin: 8px 0 0; font-size: 0.78rem; color: #888; }
 
 .body h2 { font-size: 1.1rem; font-weight: 600; margin: 24px 0 8px; }
