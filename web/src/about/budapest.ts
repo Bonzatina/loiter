@@ -51,6 +51,7 @@ export const budapestAbout: AboutData = {
     { domain: 'atlasobscura.com',             ru: 'Путеводитель по необычным местам',                           en: 'Guide to unusual places' },
     { domain: 'kozterkep.hu',                 ru: 'База венгерской городской скульптуры',                       en: 'Database of Hungarian public sculpture' },
     { domain: 'budavar.abtk.hu',              ru: 'Топография будайского Крепостного квартала',                 en: 'Topography of the Buda Castle District' },
+    { domain: 'budaivarsetak.hu',             ru: 'Экскурсии по Будайской крепости',                            en: 'Guided walks in Buda Castle' },
     { domain: 'urania-nf.hu',                 ru: 'Национальный кинотеатр «Урания»',                            en: 'Uránia National Film Theatre' },
     { domain: 'forbes.hu',                    ru: 'Деловой журнал',                                             en: 'Business magazine' },
     { domain: 'hvg.hu',                       ru: 'Новостной еженедельник',                                     en: 'News weekly' },
